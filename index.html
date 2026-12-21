@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>首都高环线一圈规划</title>
+<meta name="claude:search" content="东京首都高速绕圈路线规划工具，中文、日本語、English 三语界面：C1 都心环状线、C2 中央环状线，以及 JDM 经典路线（台场彩虹桥环含辰巳PA、湾岸横羽环含大黑PA和鹤见翼桥、横滨湾大桥环）。搜索车站、粘贴坐标或谷歌地图链接、在地图上点选，或用实时定位当起点（不能定位时引导从谷歌地图复制坐标），自动找最近入口、跑一整圈后下高速，估算 ETC 过路费。网页内置导航（不用谷歌地图）：从当前位置走一般道路逐个路口导航到入口匝道，首都高上逐个 JCT 和出口提示靠左靠右，下高速后避开收费路导航回家，语音播报、隧道里按车速推算位置、走错路自动重新规划、模拟跑一遍；在 Claude 里打开时跳到 GitHub Pages 上的网页版导航。也能生成谷歌地图导航和不走收费路的回程链接。高速路牌绿配橙色路线，可缩放路网地图。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1ec,#0b100e);--panel:light-dark(#fff,#121916);--ink:light-dark(#0f1d16,#e9efea);--mute:light-dark(#55645b,#9aa79f);
+--line:light-dark(#d6dcd3,#25302a);--sign:#00663c;--sign-d:#004d2d;--sign2:light-dark(#e3f1e8,#0e2a1d);--acc:#f2541b;--acc2:light-dark(#fff0e8,#3a1a0e);
+--map:light-dark(#e6eae2,#0e1412);--water:light-dark(#8db6d6,#2a5676);--net:light-dark(#b1b8af,#35413b);--loop:light-dark(#4f5e56,#7f8e86);--pa:#1f5fbf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","Noto Sans JP","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+html[lang=ja] body{font-family:"Noto Sans JP","Noto Sans SC","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+html[lang=en] body{font-family:system-ui,"Segoe UI",Roboto,"Noto Sans JP","Noto Sans SC",sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+svg text{font-family:inherit}
+/* header: an expressway guide sign */
+header{background:var(--sign);color:#fff;padding:12px max(16px,2vw)}
+header .in{max-width:1480px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.sign{display:flex;align-items:center;gap:12px;border:2px solid #fff;border-radius:10px;padding:6px 14px 7px;flex:0 1 auto}
+.shields{display:flex;gap:5px;flex:none}
+.shields b{font:800 20px/1 Archivo,sans-serif;font-stretch:112%;background:#fff;color:var(--sign);border-radius:6px;padding:4px 6px 3px}
+h1{margin:0;font-size:clamp(22px,3.2vw,32px);line-height:1.05;font-weight:900;letter-spacing:.01em}
+header p{margin:0;flex:1 1 320px;font-size:14px;line-height:1.45;opacity:.93;max-width:70ch}
+.lang{display:flex;border:2px solid #fff;border-radius:99px;overflow:hidden;flex:none;margin-left:auto}
+.lang button{border:0;background:none;color:#fff;min-height:36px;padding:0 13px;cursor:pointer;font-size:14px;font-weight:700}
+.lang button[aria-pressed=true]{background:#fff;color:var(--sign)}
+/* layout */
+.app{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr)}
+.ctl{padding:18px max(16px,1.6vw) 48px;background:var(--panel);border-right:1px solid var(--line)}
+.mapwrap{position:sticky;top:0;align-self:start;height:100vh;min-height:520px;background:var(--map)}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map.pick{cursor:crosshair}
+h2{font-size:13px;font-weight:700;color:var(--mute);margin:20px 0 8px;letter-spacing:.02em}
+h2:first-child{margin-top:0}
+/* place */
+.srow{display:flex;gap:8px}
+.search{position:relative;flex:1}
+#q{width:100%;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+#q:focus{outline:none;border-color:var(--sign)}
+#sug{position:absolute;left:0;right:0;top:52px;z-index:30;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0003;max-height:330px;overflow:auto}
+#sug:empty{display:none}
+#sug li{padding:9px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+#sug li small{color:var(--mute)}
+#sug li[aria-selected=true],#sug li:hover{background:var(--sign2)}
+#sug li.hint{cursor:default;color:var(--mute);background:none;font-size:14px;line-height:1.45}
+.loc{flex:none;display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border:2px solid var(--sign);background:var(--sign);color:#fff;border-radius:12px;cursor:pointer;font-weight:700;font-size:15px}
+.loc svg{width:20px;height:20px;flex:none}
+.loc[aria-busy=true] svg{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:0 12px;min-height:34px;cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--sign)}
+.chip[aria-pressed=true]{background:var(--sign2);border-color:var(--sign);font-weight:700}
+.now{display:flex;align-items:center;gap:6px 10px;margin-top:12px;flex-wrap:wrap;font-size:14px}
+.now .pin{width:12px;height:12px;border-radius:3px;background:var(--ink);flex:none}
+.now strong{font-size:16px}
+.now small{color:var(--mute)}
+.ghost{border:1px solid var(--line);background:none;border-radius:9px;min-height:36px;padding:0 11px;cursor:pointer;font-size:14px;margin-left:auto}
+.ghost[aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}
+.msg{margin-top:10px;font-size:14px;background:var(--acc2);border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px}
+.msg:empty{display:none}
+.msg b{display:block;font-weight:700}
+.msg ol{margin:6px 0 10px;padding-left:22px}
+.msg li{margin:3px 0}
+.gm{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--sign);color:#fff;text-decoration:none;font-weight:700}
+/* route cards */
+.cards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards.c3{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px 10px;cursor:pointer;min-height:44px}
+.card svg{width:100%;height:50px;margin-bottom:4px}
+.card svg path{fill:none;stroke:var(--loop);stroke-width:2.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.card b{font-size:15px;line-height:1.25}
+.card small{font-size:12.5px;line-height:1.35;color:var(--mute)}
+.card:hover{border-color:var(--sign)}
+.card[aria-pressed=true]{border-color:var(--sign);background:var(--sign2)}
+.card[aria-pressed=true] svg path{stroke:var(--acc);stroke-width:3}
+.sub{font-size:12.5px;color:var(--mute);margin:12px 0 6px}
+/* direction */
+.dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dir{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;cursor:pointer;min-height:58px}
+.dir svg{width:30px;height:30px;flex:none;color:var(--mute)}
+.dir span{display:block;font-weight:700;line-height:1.25}
+.dir small{display:block;font-size:12.5px;line-height:1.3;color:var(--mute)}
+.dir[aria-pressed=true]{border-color:var(--sign);background:var(--sign);color:#fff}
+.dir[aria-pressed=true] small,.dir[aria-pressed=true] svg{color:#d5efe0}
+.opt{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:14px;cursor:pointer}
+.opt input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--sign)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.row2 label span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+select{width:100%;height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* result */
+.res{margin-top:24px}
+.board{background:var(--sign);color:#fff;border-radius:14px;padding:4px;box-shadow:0 2px 0 var(--sign-d)}
+.board .in{border:2px solid #fff;border-radius:11px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.25fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.board div>small{display:block;font-size:12px;opacity:.85}
+.board div>b{display:block;font-size:17px;line-height:1.25;font-weight:900}
+.board .mid b{font-size:15px}
+.board i{font-style:normal;font-weight:900;font-size:20px;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--bg);border-radius:12px;padding:9px 11px}
+.stat b{display:block;font:800 27px/1.1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%}
+.stat span{font-size:12.5px;color:var(--mute);line-height:1.3;display:block}
+.stat.fee{background:var(--acc2)}
+.stat.fee b{color:var(--acc)}
+ol.steps{list-style:none;margin:6px 0 16px;padding:0}
+ol.steps li{position:relative;padding:0 0 12px 26px;font-size:15px}
+ol.steps li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:3px solid var(--acc)}
+ol.steps li::after{content:"";position:absolute;left:10px;top:21px;bottom:-2px;width:2px;background:var(--line)}
+ol.steps li:first-child::before,ol.steps li:last-child::before{border-color:var(--ink);border-radius:3px}
+ol.steps li:last-child::after{display:none}
+ol.steps small{color:var(--mute);white-space:nowrap}
+.go{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;font-size:17px;line-height:1.3;min-height:54px;padding:8px 14px;border-radius:12px;margin:8px 0}
+.go.two{background:var(--sign)}
+.go:hover{filter:brightness(1.07)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns a,.btns button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line);background:var(--panel);border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer;padding:0 10px;font-size:15px}
+.btns a:hover,.btns button:hover{border-color:var(--sign)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.alt{list-style:none;padding:0;margin:6px 0}
+.alt li{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.alt li:hover{background:var(--bg)}
+.alt li[aria-current=true]{background:var(--sign2);font-weight:700}
+.alt li span:last-child{color:var(--mute);text-align:right}
+.note{font-size:13.5px;color:var(--mute)}
+.note p{margin:6px 0}
+.warn{background:var(--acc2);border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px;font-size:14px;margin:10px 0}
+/* map chrome */
+.mapbtn{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.mapbtn button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0002;display:grid;place-items:center;padding:0}
+.mapbtn svg{width:22px;height:22px}
+.maptip{position:absolute;left:12px;bottom:12px;right:70px;font-size:13px;color:var(--mute);pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);background:var(--map);z-index:4}
+#map text{paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+.dock{display:none}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .mapwrap{order:-1;position:relative;height:52vh;min-height:340px}
+ .ctl{border-right:0;padding-bottom:96px}
+ header p{font-size:13px;flex-basis:100%;order:3}
+ .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002}
+ .dock[hidden]{display:none}
+ .dock b{font:800 24px/1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%;color:var(--acc)}
+ .dock small{display:block;font-size:12px;color:var(--mute)}
+ .dock a{margin-left:auto;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;display:flex;align-items:center}
+}
+@media(max-width:420px){.board .in{grid-template-columns:minmax(0,1fr);text-align:left}.board i{display:none}.loc{padding:0 11px;gap:5px;font-size:14px}}
+/* in-page navigation */
+.go.two{background:var(--sign)}
+.go.three{background:var(--panel);color:var(--sign);border:2px solid var(--sign)}
+button.go{width:100%;border:0;cursor:pointer;font-family:inherit}
+.sub.orgm{margin-top:18px}
+.dock button{margin-left:auto;background:var(--acc);color:#fff;border:0;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;cursor:pointer}
+body.navon{overflow:hidden}
+body.navon header,body.navon .ctl,body.navon .dock,body.navon .mapbtn,body.navon .maptip{display:none!important}
+body.navon .mapwrap{position:fixed;inset:0;height:auto;min-height:0;z-index:50;align-self:stretch;justify-self:stretch}  /* align-self:start would shrink a fixed box to its content */
+body.navon #map{cursor:default}
+#nav{position:fixed;inset:0;z-index:55;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+#nav[hidden]{display:none}
+#nav>*{pointer-events:auto}
+.nvtop{width:100%;max-width:620px;background:var(--sign);color:#fff;border-radius:16px;padding:4px;box-shadow:0 8px 24px #0005}
+.nvtop .in{border:2px solid #fff;border-radius:13px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
+.nvico{width:66px;height:66px;grid-row:span 2}
+.nvico svg{width:100%;height:100%;display:block}
+.nvd{font:800 36px/1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%}
+.nvi{font-size:19px;font-weight:900;line-height:1.3}
+.nvnext{grid-column:1/-1;font-size:14.5px;line-height:1.4;border-top:1px solid #ffffff59;margin-top:9px;padding-top:7px}
+.nvnext:empty{display:none}
+.nvgm{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:10px;background:#fff;color:var(--sign);font-weight:800;text-decoration:none}
+.nvgmw{grid-column:1/-1}
+.nvbadge{margin-top:8px;border:0;border-radius:99px;background:#000000c7;color:#fff;padding:7px 14px;font-size:14px;font-weight:700;max-width:620px;text-align:left}
+.nvbadge.warn{background:var(--acc)}
+.nvbadge[hidden]{display:none}
+.nvc{margin-top:auto;margin-left:auto;margin-bottom:10px;min-height:46px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:800;box-shadow:0 4px 14px #0003;cursor:pointer}
+.nvc[hidden]{display:none}
+.nvattr{margin:0 0 4px 4px;font-size:11px;line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:6px;padding:2px 6px}
+.nvattr[hidden]{display:none}
+.nvattr a{color:inherit}
+.nvattr:not([hidden]){margin-top:auto}
+/* whichever of recenter / attribution / bottom bar comes first takes the free space above it */
+.nvc:not([hidden])~.nvattr,.nvc:not([hidden])~.nvbot,.nvattr:not([hidden])~.nvbot{margin-top:0}
+.nvbot{width:100%;max-width:620px;margin-top:auto;background:var(--panel);border-radius:16px;padding:10px 10px 10px 14px;box-shadow:0 -4px 22px #0003;display:flex;align-items:center;gap:8px}
+.nvc:not([hidden])+.nvbot{margin-top:0}
+.nvinfo{flex:1;min-width:0}
+.nvinfo b{display:block;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvinfo small{display:block;font-size:13.5px;color:var(--mute);line-height:1.35}
+.nvbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:5px 0 3px}
+.nvbar[hidden]{display:none}
+.nvbar i{display:block;height:100%;width:0;background:var(--acc)}
+.nvbtn{flex:none;min-width:50px;height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0 12px}
+.nvbtn svg{width:24px;height:24px}
+.nvbtn.end{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <div class="sign"><div class="shields"><b>C1</b><b>C2</b><b>B</b></div><h1 data-t="h1">首都高一圈</h1></div>
+ <p data-t="lede">选地点和路线：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地。ETC 按入口到出口的最短距离收费，所以通常只要最低价。</p>
+ <div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true">中文</button><button data-l="ja" aria-pressed="false">日本語</button><button data-l="en" aria-pressed="false">EN</button></div>
+</div></header>
+<main class="app">
+ <section class="ctl" id="ctl" aria-label="规划设置">
+  <h2 data-t="hPlace">出发 / 返回地点</h2>
+  <div class="srow">
+   <form class="search" id="qf" role="search" autocomplete="off">
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="搜车站：秋叶原 / 秋葉原 / Akihabara，或粘贴坐标、谷歌地图链接" aria-label="搜索地点">
+    <ul id="sug" role="listbox"></ul>
+   </form>
+   <button class="loc" id="locBtn" aria-busy="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg><span data-t="locate">我的位置</span></button>
+  </div>
+  <div class="msg" id="locMsg" role="status"></div>
+  <div class="chips" id="chips"></div>
+  <div class="now"><span class="pin" aria-hidden="true"></span><strong id="placeName">—</strong><small id="placeLL"></small><button class="ghost" id="pickBtn" aria-pressed="false" data-t="pick">在地图上点选</button></div>
+
+  <h2 data-t="hRoute">路线</h2>
+  <div class="cards" id="ringCards"></div>
+  <div class="sub" data-t="jdm">JDM 经典路线（也是闭合一圈）</div>
+  <div class="cards c3" id="courseCards"></div>
+
+  <h2 data-t="hDir">方向</h2>
+  <div class="dirs" id="dirs">
+   <button class="dir" data-v="ccw" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 16a9 9 0 1 1-3-6.7"/><path d="M23 3.5v6.5h-6.5"/></svg><div><span>内回り</span><small>逆时针</small></div></button>
+   <button class="dir" data-v="cw" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M9 3.5v6.5h6.5"/></svg><div><span>外回り</span><small>顺时针</small></div></button>
+  </div>
+  <label class="opt" id="paRow" hidden><input type="checkbox" id="usePa"><span id="paTxt">途中进 PA 停一下</span></label>
+  <div class="row2">
+   <label><span data-t="veh">车型（算过路费）</span><select id="veh"><option value="n">普通车</option><option value="k">轻自动车・二轮</option></select></label>
+   <label><span data-t="xmode">出口选法</span><select id="xmode"><option value="best">综合（费用＋回程）</option><option value="first">绕完后第一个出口</option></select></label>
+  </div>
+
+  <div class="res" id="res" aria-live="polite"><p class="note" data-t="loading">正在加载首都高路网…</p></div>
+ </section>
+ <section class="mapwrap" aria-label="路线地图">
+  <svg id="map" role="img" aria-label="首都高路网与规划路线"></svg>
+  <div id="load">路网数据加载中…</div>
+  <div class="mapbtn">
+   <button id="zin" aria-label="放大">+</button><button id="zout" aria-label="缩小">−</button>
+   <button id="zfit" aria-label="显示整条路线"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+   <button id="mloc" aria-label="我的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></button>
+  </div>
+  <div class="maptip" id="maptip">拖动平移，滚轮或双指缩放</div>
+ </section>
+</main>
+<div class="dock" id="dock" hidden></div>
+<div class="toast" id="toast"></div>
+<div id="nav" hidden>
+ <div class="nvtop" role="status" aria-live="polite"><div class="in">
+  <div class="nvico" id="nvIco" aria-hidden="true"></div><div class="nvd" id="nvD"></div><div class="nvi" id="nvI"></div>
+  <div class="nvnext" id="nvNext"></div><div id="nvGm" class="nvgmw"></div>
+ </div></div>
+ <button class="nvbadge" id="nvBadge" hidden></button>
+ <button class="nvc" id="nvCenter" hidden></button>
+ <div class="nvattr" id="nvAttr" hidden></div>
+ <div class="nvbot">
+  <div class="nvinfo"><b id="nvRoad"></b><div class="nvbar" id="nvBarW" hidden><i id="nvBar"></i></div><small id="nvRem"></small></div>
+  <button class="nvbtn" id="nvVoice" aria-pressed="true"></button>
+  <button class="nvbtn end" id="nvEnd"></button>
+ </div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KX=111320*Math.cos(35.68*Math.PI/180),KY=110540;
+const PX=(lat,lon)=>[(lon-139.75)*KX,-(lat-35.68)*KY];
+const UN=(x,y)=>[35.68-y/KY,139.75+x/KX];
+const dist=(a,b)=>{const p=PX(a[0],a[1]),q=PX(b[0],b[1]);return Math.hypot(p[0]-q[0],p[1]-q[1])};
+const SURF=18/3.6,EXP=50/3.6,DETOUR=1.35;           // m/s; surface route ≈ 1.35 × straight line
+const YEN_PER_MIN=15;                                 // value of time used to rank exits (low: the point is a cheap lap)
+const TOLL={n:{r:32.472,min:300,max:2130},k:{r:25.9776,min:280,max:1740}};
+const toll=(m,v)=>{const t=TOLL[v];const y=Math.round((t.r*m/1000+150)*1.1/10)*10;return Math.max(t.min,Math.min(t.max,y))};
+const km=m=>(m/1000).toFixed(m<10000?1:0);
+const COURSE=k=>!(k==='C1'||k==='C2');
+const APMAX={C1:9000,C2:14000},XMAX={C1:8000,C2:16000};
+const OPT={WY:'川崎線'};                              // connector that only closes the ring: may be skipped on the way home
+const PRESETS=['秋葉原','東京','新宿','渋谷','池袋','銀座','六本木','上野','品川','お台場海浜公園','浅草','中野','横浜','川崎'];
+const PRESET_ZH={'東京':'东京站','お台場海浜公園':'台场'},PRESET_JA={'お台場海浜公園':'お台場'},PRESET_EN={'お台場海浜公園':'Odaiba','東京':'Tokyo Sta.'};
+
+/* ---------- language ---------- */
+const LANGS=['zh','ja','en'],HTML_LANG={zh:'zh-CN',ja:'ja',en:'en'};
+let LI=0;
+// [中文, 日本語, English]
+const T={
+ title:['首都高环线一圈规划','首都高ぐるっと一周プランナー','Shuto loop planner'],
+ h1:['首都高一圈','首都高ぐるっと一周','Shuto loop planner'],
+ lede:['选地点和路线：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地。ETC 按入口到出口的最短距离收费，所以通常只要最低价。','出発地とルートを選ぶと、最寄りの入口から一周して次の出口で降り、元の場所へ戻るルートを作ります。ETC料金は入口から出口までの最短距離で決まるので、たいてい最低料金で済みます。','Pick a start point and a route: get on at the nearest entrance, drive one full lap, get off at the next exit and head back. ETC tolls are charged by the shortest distance from entrance to exit, so a lap usually costs the minimum.'],
+ ctl:['规划设置','ルート設定','Planner settings'],
+ hPlace:['出发 / 返回地点','出発・帰着地点','Start and return point'],
+ q:['搜车站：秋叶原 / 秋葉原 / Akihabara，或粘贴坐标、谷歌地图链接','駅名で検索（秋葉原 / Akihabara）、座標やGoogleマップのリンクも可','Search a station (Akihabara / 秋葉原) or paste coordinates or a Google Maps link'],
+ qAria:['搜索地点','地点を検索','Search a place'],
+ locate:['我的位置','現在地','My location'],
+ relocate:['更新位置','現在地を更新','Update location'],
+ locating:['正在定位…','現在地を取得中…','Locating…'],
+ pick:['在地图上点选','地図で選ぶ','Pick on map'],
+ hRoute:['路线','ルート','Route'],
+ jdm:['JDM 经典路线（也是闭合一圈）','JDM定番コース（周回）','JDM classics (closed loops)'],
+ hDir:['方向','方向','Direction'],
+ veh:['车型（算过路费）','車種（料金計算）','Vehicle (for tolls)'],
+ vehN:['普通车','普通車','Standard car'],vehK:['轻自动车・二轮','軽自動車・二輪','Kei car / motorcycle'],
+ xmode:['出口选法','出口の選び方','Exit choice'],
+ xBest:['综合（费用＋回程）','総合（料金＋帰り道）','Balanced (toll + way home)'],xFirst:['绕完后第一个出口','一周後の最初の出口','First exit after the lap'],
+ loading:['正在加载首都高路网…','首都高の道路データを読み込み中…','Loading the Shuto network…'],
+ loadKB:['路网数据加载中… {a}','道路データ読み込み中… {a}','Loading road data… {a}'],
+ loadFail:['路网数据加载失败，请刷新重试','道路データを読み込めませんでした。再読み込みしてください','Couldn’t load the road data. Please reload.'],
+ mapAria:['首都高路网与规划路线','首都高の路線図とルート','Shuto network and planned route'],
+ mapSec:['路线地图','ルート地図','Route map'],
+ tip:['拖动平移，滚轮或双指缩放','ドラッグで移動、ホイールやピンチで拡大縮小','Drag to pan, scroll or pinch to zoom'],
+ tipPick:['点一下地图设为出发地点','地図をタップして出発地点にします','Tap the map to set the start point'],
+ zin:['放大','拡大','Zoom in'],zout:['缩小','縮小','Zoom out'],zfit:['显示整条路线','ルート全体を表示','Show whole route'],
+ dirCcw:['内回り','内回り','Inner loop'],dirCw:['外回り','外回り','Outer loop'],
+ ccw:['逆时针','反時計回り','Anticlockwise'],cw:['顺时针','時計回り','Clockwise'],
+ lenAbout:['一圈约 {k} km','1周 約{k} km','about {k} km a lap'],
+ myLoc:['我的位置','現在地','My location'],
+ startPt:['出发点','出発地点','your start point'],
+ acc:['精度约 {m} m','精度 約{m} m','±{m} m'],
+ old:['（上次定位，点“更新位置”刷新）','（前回の位置。「現在地を更新」で取り直し）','(last fix, tap “Update location”)'],
+ mapPt:['地图选点','地図で選んだ地点','Point on map'],
+ near:['{s}附近','{s}付近','near {s}'],
+ coordPt:['坐标点','座標','Coordinates'],
+ coordUse:['用这个坐标','この座標を使う','Use these coordinates'],
+ noMatch:['没找到。输入车站名，或坐标如 35.6812, 139.7671','見つかりません。駅名か、35.6812, 139.7671 のような座標を入力してください','No match. Type a station name, or coordinates like 35.6812, 139.7671'],
+ coordFar:['这个坐标离首都高太远：要在东京周边（纬度约 35、经度约 139）','この座標は首都高から遠すぎます。東京周辺（緯度35前後・経度139前後）を入力してください','These coordinates are too far from the Shuto: they need to be around Tokyo (latitude about 35, longitude about 139)'],
+ coordShort:['谷歌地图短链接里没有坐标：在浏览器里打开它，复制地址栏里的长链接再粘贴；或在谷歌地图里点那个位置，复制显示出来的坐标','Googleマップの短縮リンクには座標が入っていません。ブラウザで開いてアドレスバーの長いリンクを貼るか、Googleマップで地点をタップして表示された座標をコピーしてください','Google Maps short links carry no coordinates. Open it in a browser and paste the long link from the address bar, or tap the spot in Google Maps and copy the coordinates it shows.'],
+ locFrame:['在 Claude 里打开的网页不能读取定位，所以这里拿不到你的位置。用谷歌地图取一下坐标，三步：','Claudeの中で開いたページは位置情報を読み取れないため、ここでは現在地を取得できません。Googleマップで座標を取ってください（3ステップ）：','Pages opened inside Claude can’t read your location, so it can’t be fetched here. Get your coordinates from Google Maps in three steps:'],
+ locDenied:['浏览器没给这个网页定位权限（可以在浏览器的网站设置里允许）。也可以用谷歌地图取坐标：','このページに位置情報の許可が出ていません（ブラウザのサイト設定で許可できます）。Googleマップで座標を取ることもできます：','The browser hasn’t given this page location access (you can allow it in the site settings). Or get your coordinates from Google Maps:'],
+ locNo:['这个浏览器拿不到定位。用谷歌地图取坐标：','このブラウザでは位置情報を使えません。Googleマップで座標を取ってください：','This browser can’t provide your location. Get your coordinates from Google Maps:'],
+ locUnavail:['暂时拿不到位置（信号或系统的定位服务没开）。可以稍后再点一次，或用谷歌地图取坐标：','位置を特定できませんでした（電波や端末の位置情報サービスを確認）。もう一度押すか、Googleマップで座標を取ってください：','Your position isn’t available (signal, or location services are off). Try again, or get your coordinates from Google Maps:'],
+ locTimeout:['定位一直没有结果。可以再点一次，或用谷歌地图取坐标：','現在地の取得が終わりませんでした。もう一度押すか、Googleマップで座標を取ってください：','Location never came back. Try again, or get your coordinates from Google Maps:'],
+ lh1:['点下面的按钮打开谷歌地图，在你所在的位置（蓝色圆点）长按，放下一个图钉','下のボタンでGoogleマップを開き、現在地（青い点）を長押ししてピンを立てる','Open Google Maps with the button below and long-press where you are (the blue dot) to drop a pin'],
+ lh2:['复制图钉显示的坐标，像 35.68123, 139.76712 这样（电脑上：右键点那个位置，点菜单最上面的坐标就复制了）','ピンに表示される座標（35.68123, 139.76712 のような数字）をコピー（パソコンでは場所を右クリックし、メニュー先頭の座標をクリック）','Copy the coordinates the pin shows, like 35.68123, 139.76712 (on a computer: right-click the spot and click the coordinates at the top of the menu)'],
+ lh3:['回到这里，粘贴到上面的搜索框，马上就设成你的位置','ここに戻って上の検索欄に貼り付けると、すぐ現在地として設定されます','Come back and paste them into the search box above; they become your location right away'],
+ openGM:['打开谷歌地图','Googleマップを開く','Open Google Maps'],
+ locFar:['你现在离首都高约 {k} km，太远了。先选一个东京附近的地点。','現在地は首都高から約{k} km離れています。東京近郊の地点を選んでください。','You are about {k} km from the Shuto network. Pick a place near Tokyo instead.'],
+ locOk:['已用当前位置当起点','現在地を出発地点にしました','Using your current location'],
+ notFound:['这个地点附近找不到能接上所选路线的首都高入口，换个地点或换条路线试试。','この地点の近くには、選んだルートにつながる入口が見つかりません。地点かルートを変えてみてください。','No Shuto entrance near this place connects to the chosen route. Try another place or route.'],
+ bIn:['上高速','入口','On'],bLoop:['跑一圈','一周','Lap'],bOut:['下高速','出口','Off'],
+ lapOf:['{l}一圈','{l}を一周','one lap of {l}'],
+ fee:['ETC 过路费（估）','ETC料金（目安）','ETC toll (est.)'],
+ dist:['首都高上行驶 km','首都高の走行距離 km','km on the Shuto'],
+ mins:['全程分钟（畅通时）','所要時間・分（渋滞なし）','minutes, free-flowing'],
+ s1:['从<b>{h}</b>开到 <b>{i}</b>','<b>{h}</b>から<b>{i}</b>へ','Drive from <b>{h}</b> to <b>{i}</b>'],
+ line:['直线 {k} km','直線 {k} km','{k} km as the crow flies'],
+ s2:['上首都高{v}，汇入 {l} {d}','首都高に乗り{v}、{l}に合流（{d}）','Get on{v} and join {l}, {d}'],
+ via2:['，经 {r}','、{r}を経由して',' via {r}'],
+ s3ring:['沿环线绕一整圈回到汇入点','ぐるっと一周して合流地点へ戻る','Drive the full lap back to where you joined'],
+ s3course:['沿路线跑一整圈回到汇入点','コースを一周して合流地点へ戻る','Drive the whole course back to where you joined'],
+ s3opt:['沿路线跑完一圈（最后 {k} km 的 K6 川崎线只是把环接上的连接段，可以不走，直接转回程）','コースを一周（最後のK6川崎線{k} kmは環をつなぐ連絡路なので走らず、そのまま帰り道へ）','Drive the course (skip the last {k} km on K6 Kawasaki, it only closes the ring, and head home)'],
+ s3cut:['沿路线跑完一圈（汇入点前最后 {k} km 可以不走，直接转回程）','コースを一周（合流地点手前の最後の{k} kmは走らず、そのまま帰り道へ）','Drive the course (branch off for home {k} km before the join point)'],
+ paStop:['，途中进 <b>{p}</b> 停一下','（途中で<b>{p}</b>に寄る）',', stopping at <b>{p}</b>'],
+ s4:['{c}{v} {k} km，从 <b>{x}</b> 下高速','{c}{v}{k} km走って<b>{x}</b>で降りる','{c}{v} for {k} km and get off at <b>{x}</b>'],
+ cont:['继续','','Carry on'],home4:['转回程，','帰り道へ。','Head home'],
+ via4:['走 {r}','{r}を',' via {r}'],
+ tollKm:['收费距离约 {k} km','料金距離 約{k} km','toll distance about {k} km'],
+ s5:['走一般道路开回{h}','一般道で{h}へ戻る','Take surface streets back to {h}'],
+ nav1:['① 导航：上首都高跑一圈，到 {x} 下','① ナビ：首都高を一周して{x}で降りる','① Navigate: one lap, off at {x}'],
+ nav2:['② 回程：开回{h}（不走收费路）','② 帰り：{h}へ（有料道路を使わない）','② Back to {h} (no toll roads)'],
+ dockNav:['① 导航','① ナビ','① Navigate'],
+ preview:['先看①的路线预览','①のルートをプレビュー','Preview route ①'],
+ copy:['复制①的链接','①のリンクをコピー','Copy link ①'],
+ copied:['已复制导航链接','ナビのリンクをコピーしました','Navigation link copied'],
+ copyFail:['复制失败，长按上面的按钮复制链接','コピーできませんでした。上のボタンを長押ししてコピーしてください','Couldn’t copy. Long-press the button above instead.'],
+ wpNote:['①从手机当前的位置出发，只放了 {n} 个途经点（{p}），让谷歌地图按这个方向跑完一圈。每到一个途经点谷歌地图会提示“已到达”，点「继续」就接着导航，全程只要点 {n} 次；手机浏览器也能直接打开。②是回程，做成“避开收费站”，免得谷歌又让你从旁边的入口上首都高再交一次钱；如果②打开后仍然走首都高，在谷歌地图的路线选项里勾“避开收费站”。','①は現在地から出発し、経由地は{n}か所（{p}）だけです。この向きで一周するようにしています。経由地に着くとGoogleマップが「到着」と表示するので、「続行」をタップすると次へ案内します（全部で{n}回）。スマホのブラウザでもそのまま開けます。②は帰り道で、「有料道路を使わない」設定です。降りたあと近くの入口から首都高に乗り直して料金がもう一度かかるのを防ぐためです。②でも首都高を通る場合は、ルートオプションで「有料道路を使わない」をオンにしてください。','① starts from wherever your phone is and has only {n} stops ({p}) to keep Google Maps going round in this direction. At each stop Google Maps says you have arrived; tap Continue to carry on ({n} taps in all). It opens in phone browsers too. ② is the way home with tolls avoided, so Google doesn’t send you back onto the Shuto from a nearby entrance and charge you again; if ② still uses the Shuto, tick “Avoid tolls” in the route options.'],
+ wpLoop:['路线上 {n} 个','ルート上{n}か所','{n} on the loop'],wpPa:['PA {n} 个','PA {n}か所','{n} PA'],
+ sep:['、','、',', '],
+ paWarn:['大黑PA、辰巳第一PA 这类车聚地点，周末夜里常因车辆聚集被警方临时关闭；大雪预报时大黑PA 也会关闭。PA 是①的一个途经点，关着时谷歌会想绕回去：直接沿主线开过去，在谷歌地图的停靠点列表里删掉这个 PA；或者出发前取消勾选“途中进 PA”。限速照守，别飙车。','大黒PAや辰巳第一PAは、週末の夜に車が集まりすぎると警察の要請で一時閉鎖されることがあります。大雪予報の日も大黒PAは閉鎖されます。PAは①の経由地なので、閉まっているとGoogleが戻ろうとします。本線をそのまま進み、Googleマップの経由地リストからそのPAを削除してください。出発前に「途中でPAに寄る」を外しておくこともできます。制限速度は守りましょう。','Daikoku PA and Tatsumi No.1 PA are often shut by police on weekend nights when too many cars gather, and Daikoku PA also closes when heavy snow is forecast. The PA is one of ①’s stops, so if it’s shut Google will try to bring you back: stay on the main line and remove that stop in Google Maps’ stop list, or untick the PA option before you set off. Keep to the speed limit.'],
+ altIn:['换入口','入口を変える','Other entrances'],altOut:['换出口','出口を変える','Other exits'],
+ altInL:['直线 {a} km · 接入 {b} km','直線 {a} km・合流まで {b} km','{a} km away · {b} km to join'],
+ altOutL:['¥{y} · 绕完再开 {a} km · 离家 {b} km','¥{y}・一周後 {a} km・家まで {b} km','¥{y} · {a} km after the lap · {b} km from home'],
+ info:['收费和数据说明','料金とデータについて','Tolls and data'],
+ i1:['ETC 普通车：（32.472 日元 × 收费距离 km + 150）× 1.1，四舍五入到 10 日元，最低 300、最高 2,130（2026 年 10 月改价后）。轻・二轮每 km 25.9776 日元，最低 280、最高 1,740。','ETC普通車：（32.472円 × 料金距離km + 150）× 1.1を10円単位に四捨五入、最低300円・最高2,130円（2026年10月改定後）。軽・二輪は1kmあたり25.9776円、最低280円・最高1,740円。','ETC, standard car: (¥32.472 × toll km + 150) × 1.1, rounded to ¥10, minimum ¥300, maximum ¥2,130 (fares from October 2026). Kei cars and motorcycles: ¥25.9776 per km, ¥280 to ¥1,740.'],
+ i2:['首都高官方规定：入口到出口有多条路线时，不论实际怎么走，都按只走首都高的<b>最短路线</b>距离收费。所以绕一圈的费用等于入口直接开到出口的费用。这里的收费距离是按地图量的估算，以首都高官网“料金・ルート検索”为准。','首都高では、入口から出口まで複数の経路があっても、実際の走り方に関係なく首都高だけを通る<b>最短経路</b>の距離で料金が決まります。だから一周しても、入口から出口へ直行したときと同じ料金です。ここの料金距離は地図からの推定なので、正確な料金は首都高公式の「料金・ルート検索」で確認してください。','Shutoko charges by the <b>shortest</b> Shuto-only route between your entrance and exit, whichever way you actually drive. So a lap costs the same as going straight from entrance to exit. The toll distance here is measured from the map; check Shutoko’s official toll and route search for the exact fare.'],
+ i3:['不用 ETC（现金）一律收最高价 2,130 日元，这个玩法就不划算了。','現金（ETCなし）は一律で最高料金の2,130円になるので、この走り方は割に合いません。','Without ETC (cash) you always pay the maximum ¥2,130, so this trick doesn’t pay off.'],
+ i4:['路网来自 OpenStreetMap（{d} 下载）。已手动排除：新富町出口（2026-10-18 废止）、銀座入口內回り（2026-10-18 起封闭约 3 年）、八重洲线和 KK 线（2025-04 封闭）。夜间施工和临时封路以{a}为准。','道路データはOpenStreetMap（{d}取得）。手動で除外：新富町出口（2026-10-18廃止）、銀座入口の内回り（2026-10-18から約3年閉鎖）、八重洲線とKK線（2025年4月閉鎖）。夜間工事や臨時の通行止めは{a}で確認してください。','Road data from OpenStreetMap (downloaded {d}). Removed by hand: Shintomicho exit (abolished 2026-10-18), the Ginza entrance to the inner loop (closed for about 3 years from 2026-10-18), and the Yaesu and KK lines (closed April 2025). For night works and temporary closures see {a}.'],
+ i4a:['首都高交通规制信息','首都高の交通規制情報','Shutoko traffic restrictions'],
+ i5:['开车时别操作手机，出发前设好导航。','運転中はスマホを操作せず、出発前にナビを設定してください。','Don’t handle your phone while driving; set up navigation before you leave.'],
+ paOpt:['途中进 {p} 停一下（PA 在收费区内，进出不算下高速）','途中で{p}に寄る（PAは料金所の内側なので、出入りしても降りたことにはなりません）','Stop at {p} on the way (PAs are inside the toll area, so it doesn’t count as leaving)'],
+ lang:['语言','言語','Language'],
+ // in-page navigation
+ navGo:['▶ 开始导航（就在这个网页里，不用谷歌）','▶ ナビ開始（このページで・Google不要）','▶ Start navigation (right here, no Google)'],
+ navOpen:['▶ 打开网页版导航（在 Claude 外）','▶ ナビ版を開く（Claudeの外）','▶ Open the navigation page (outside Claude)'],
+ navOpenNote:['Claude 里的网页拿不到定位，所以导航在放到 GitHub 上的网页版里用。点上面的按钮会带着现在的地点和路线打开它，在那边点「开始导航」并允许使用位置。','Claudeの中のページは位置情報を使えないため、ナビはGitHubに置いたページ版で動きます。上のボタンで今の地点とルートのまま開くので、そこで「ナビ開始」を押して位置情報を許可してください。','Pages inside Claude can’t read your location, so navigation runs on the copy hosted on GitHub. The button opens it with this start point and route; tap Start navigation there and allow location access.'],
+ navNo:['这个浏览器拿不到定位，没法导航。可以先点「模拟跑一遍」看看，或者用下面的谷歌地图。','このブラウザでは位置情報を使えないため、ナビできません。「シミュレーション」で確認するか、下のGoogleマップを使ってください。','This browser can’t provide your location, so it can’t navigate. Try Simulate, or use Google Maps below.'],
+ sim:['模拟跑一遍','シミュレーション','Simulate the drive'],
+ navNote:['从你现在的位置一路导航：一般道路逐个路口提示左转右转（带路口名），开进入口匝道；首都高上提示每个 JCT 和出口怎么走；下高速后不走收费路开回原地。全程语音播报，走错会重新规划，隧道里没有 GPS 时按车速推算位置。一般道路的路线由 FOSSGIS 的 Valhalla 服务计算，导航时会把你的位置和起终点坐标发给它。导航时屏幕保持常亮；切到别的应用后网页会暂停。','現在地からずっと案内します。一般道は交差点ごとに右左折を案内して入口のランプまで、首都高ではJCTと出口ごとの進み方、降りたあとは有料道路を使わずに元の場所まで。すべて音声付きで、間違えたらルートを引き直し、GPSが届かないトンネルでは速度から位置を推定します。一般道のルートはFOSSGISのValhallaで計算するため、ナビ中は現在地と出発・目的地の座標が送られます。ナビ中は画面が消えません。ほかのアプリに切り替えるとページが止まります。','Guides you all the way from where you are: turn by turn on the streets (with junction names) up the entrance ramp, each JCT and the exit on the Shuto, then back home avoiding tolls. Voice throughout, rerouting if you go wrong, and position estimated from your speed in tunnels with no GPS. The street routes come from the Valhalla service run by FOSSGIS, so your position and the start and end points are sent to it while navigating. The screen stays on; switching to another app pauses the page.'],
+ orGM:['或者用谷歌地图','Googleマップを使う場合','Or use Google Maps'],
+ dockGo:['▶ 导航','▶ ナビ','▶ Navigate'],
+ handoff:['地点和路线已带过来，点「开始导航」','地点とルートを引き継ぎました。「ナビ開始」を押してください','Start point and route carried over. Tap Start navigation.'],
+ toEnt:['开到 {i}','{i}へ向かう','Drive to {i}'],
+ toEntSub:['一般道路：箭头指向入口，距离是直线距离','一般道：矢印は入口の方向、距離は直線距離','Surface streets: the arrow points to the entrance; distance is straight-line'],
+ gmEnt:['用谷歌地图开到入口','入口までGoogleマップで','Google Maps to the entrance'],
+ homeT:['开回{h}','{h}へ戻る','Head back to {h}'],
+ homeSub:['已经下高速了。一般道路：箭头指向终点，距离是直线距离','首都高を降りました。一般道：矢印は目的地の方向、距離は直線距離','Off the Shuto. Surface streets: the arrow points home; distance is straight-line'],
+ gmHome:['用谷歌地图回程（不走收费路）','帰りはGoogleマップで（有料道路なし）','Google Maps home (no tolls)'],
+ arrived:['到了，辛苦了','到着しました。お疲れさまでした','You’ve arrived'],
+ leftShuto:['好像已经离开首都高了','首都高を出たようです','Looks like you’ve left the Shuto'],
+ leftSub:['还在首都高上的话会自动接上；离开了就按箭头回去，或用谷歌地图','首都高上ならそのまま案内を再開します。降りた場合は矢印の方向へ戻るか、Googleマップを使ってください','If you’re still on the Shuto it picks up again by itself; if not, follow the arrow or use Google Maps'],
+ keepL:['靠左','左方向','keep left'],keepR:['靠右','右方向','keep right'],keepM:['走中间','中央','keep to the middle'],
+ atJ:['{j} ','{j} ',' at {j}'],
+ forkTxt:['{j}{s}，往 {r}','{j}{s}、{r}方面','{s} towards {r}{j}'],
+ stayTxt:['{j}{s}，继续走 {r}','{j}{s}、{r}を直進','{s} to stay on {r}{j}'],
+ exitTxt:['{s}，从 {x} 下高速','{s}、{x}で降りる','{s} and leave at {x}'],
+ follow:['沿 {r} 继续','{r}を直進','Carry on along {r}'],
+ rampTo:['沿匝道开到 {x}','ランプを進んで{x}へ','Follow the ramp to {x}'],
+ thenTxt:['接着（再 {d}）：{i}','続いて（さらに{d}）：{i}','Then, {d} later: {i}'],
+ ramp:['匝道','ランプ','ramp'],
+ ph0:['开往入口','入口へ','To the entrance'],ph2:['回程','帰り道','Way home'],
+ lapProg:['一圈 {a} / {b} km','周回 {a} / {b} km','Lap {a} / {b} km'],
+ remain:['剩 {k} km · 约 {m} 分','残り {k} km・約{m}分','{k} km · about {m} min left'],
+ waitGps:['等待 GPS…','GPSを待っています…','Waiting for GPS…'],
+ tunnel:['没有 GPS（隧道里很正常）：按车速推算位置','GPSなし（トンネルでは普通）：速度から位置を推定中','No GPS (normal in tunnels): estimating from speed'],
+ weak:['GPS 信号弱','GPS信号が弱い','Weak GPS'],
+ offRoute:['偏离路线，正在确认…','ルートを外れました。確認中…','Off route, checking…'],
+ rerouted:['已重新规划，回到路线','ルートを引き直しました','Rerouted back to the route'],
+ navDenied:['没有定位权限：在浏览器的网站设置里允许这个网页使用位置','位置情報の許可がありません。ブラウザのサイト設定で許可してください','No location access: allow it for this page in the browser’s site settings'],
+ navUnavail:['拿不到定位（信号或系统定位没开）','位置情報を取得できません（電波や端末の設定を確認）','No location (check the signal or location services)'],
+ simB:['模拟中 ×{n}（点这里换速度）','シミュレーション ×{n}（タップで速度変更）','Simulating ×{n} (tap to change speed)'],
+ recenter:['回到当前位置','現在地に戻る','Recenter'],
+ endNav:['结束','終了','End'],
+ voiceOn:['语音开','音声オン','Voice on'],voiceOff:['语音关','音声オフ','Voice off'],
+ sayGo:['开始导航。先开到{i}。','ナビを開始します。まず{i}へ向かってください。','Starting navigation. First, drive to {i}.'],
+ sayGoOn:['开始导航。','ナビを開始します。','Starting navigation.'],
+ sayOn:['已上首都高。','首都高に入りました。','You’re on the Shuto.'],
+ sayIn:['{d}后，{i}','{d}先、{i}です','In {d}, {i}'],
+ sayNow:['前方{i}','まもなく、{i}です','Now {i}'],
+ sayThen:['，然后马上{i}','。続いて{i}です','; then {i}'],
+ sayLap:['开始绕{l}一圈。','{l}の周回に入ります。','Starting the lap of {l}.'],
+ sayLapDone:['一圈跑完了。','一周しました。','Lap complete.'],
+ sayPa:['{d}后是{p}，要停的话跟着指示牌进去。','{d}先は{p}です。寄る場合は案内標識に従ってください。','{p} in {d}; follow the signs if you want to stop.'],
+ sayOff:['已经下高速了，接下来开回{h}，直线{d}。','首都高を降りました。ここから{h}まで直線で{d}です。','You’re off the Shuto. {h} is {d} away in a straight line.'],
+ sayReroute:['已偏离路线，重新规划。','ルートを外れたため、再検索しました。','Off route. Rerouting.'],
+ sayLeft:['好像已经离开首都高了。','首都高を出たようです。','Looks like you’ve left the Shuto.'],
+ sayArrive:['到了，导航结束。','到着しました。ナビを終了します。','You have arrived.'],
+ uM:['米','メートル','metres'],uKm:['公里','キロ','kilometres'],
+ // street legs
+ tL:['左转','左折','turn left'],tR:['右转','右折','turn right'],goS:['直行','直進','go straight'],uT:['掉头','Uターン','make a U-turn'],
+ entTxt:['{a}，从 {i} 上首都高','{a}、{i}から首都高へ','{a} onto the Shuto at {i}'],
+ sayInS:['{d}后，{i}','{d}先、{i}','In {d}, {i}'],
+ sayNowS:['前方{i}','まもなく、{i}','Now {i}'],
+ sayThenS:['，然后{i}','。続いて、{i}','; then {i}'],
+ sayOffR:['已经下高速了，接下来开回{h}，约{d}。','首都高を降りました。ここから{h}まで約{d}です。','You’re off the Shuto. {h} is about {d} away.'],
+ routing:['正在算一般道路的路线…','一般道のルートを検索中…','Finding the street route…'],
+ surfFail:['一般道路的路线没拿到（没网或服务器忙）：先按箭头走，或用谷歌地图','一般道のルートを取得できません（通信状況かサーバー混雑）。矢印の方向へ進むか、Googleマップを使ってください','Couldn’t get the street route (no connection or the server is busy): follow the arrow, or use Google Maps'],
+ onShuto:['已经上了首都高，沿橙色路线继续','首都高に乗りました。オレンジのルートに沿って進んでください','You’re on the Shuto: follow the orange route'],
+ toRoute:['开到橙色路线上就开始逐个路口提示','オレンジのルートに乗ると交差点ごとに案内します','Get onto the orange route and turn-by-turn starts'],
+ attr:['一般道路路线：Valhalla（FOSSGIS）· 地图 © OpenStreetMap 贡献者','一般道のルート：Valhalla（FOSSGIS）・地図 © OpenStreetMap 貢献者','Street routing: Valhalla (FOSSGIS) · map © OpenStreetMap contributors'],
+ fixMap:['报告地图错误','地図の誤りを報告','Report a map error'],
+};
+const t=(k,v)=>{const a=T[k]||[k];let s=a[LI]??a[0];if(v)for(const a in v)s=s.split('{'+a+'}').join(v[a]);return s};
+// route names and hints per language
+const RT={
+ C1:{n:['C1 都心環状線','C1 都心環状線','C1 Inner Circular'],s:['','','']},
+ C2:{n:['C2 中央環状線','C2 中央環状線','C2 Central Circular'],s:['含湾岸线段，','湾岸線区間を含む・','with the Bayshore stretch, ']},
+ RB:{n:['台场・彩虹桥','台場・レインボーブリッジ','Daiba & Rainbow Bridge'],s:['C1＋彩虹桥＋湾岸＋9号，','C1＋レインボーブリッジ＋湾岸＋9号・','C1, Rainbow Br., Bayshore, Rte 9; ']},
+ WY:{n:['湾岸・横羽','湾岸・横羽','Bayshore & Yokohane'],s:['鹤见翼桥＋大黑PA，','つばさ橋＋大黒PA・','Tsubasa Br. and Daikoku PA; ']},
+ YB:{n:['横滨湾大桥','横浜ベイブリッジ','Yokohama Bay Bridge'],s:['大黑PA＋狩场线，','大黒PA＋狩場線・','Daikoku PA and Kariba; ']},
+};
+const LONG={
+ C1:['C1 都心環状線','C1 都心環状線','C1 Inner Circular Route'],
+ C2:['C2 中央環状線（含湾岸线 大井JCT–葛西JCT 段）','C2 中央環状線（湾岸線の大井JCT–葛西JCT区間を含む）','C2 Central Circular Route (with the Bayshore Route between Oi JCT and Kasai JCT)'],
+ RB:['台场・彩虹桥环（C1＋1号＋11号彩虹桥＋湾岸线＋9号深川线）','台場・レインボーブリッジ周回（C1＋1号＋11号レインボーブリッジ＋湾岸線＋9号深川線）','the Daiba & Rainbow Bridge loop (C1, Rte 1, Rte 11 Rainbow Bridge, Bayshore Route, Rte 9 Fukagawa)'],
+ WY:['湾岸・横羽环（湾岸线鹤见翼桥＋K5 大黑线＋K1 横羽线＋K6 川崎线）','湾岸・横羽周回（湾岸線つばさ橋＋K5大黒線＋K1横羽線＋K6川崎線）','the Bayshore & Yokohane loop (Bayshore Route over Tsurumi Tsubasa Bridge, K5 Daikoku, K1 Yokohane, K6 Kawasaki)'],
+ YB:['横滨湾大桥环（湾岸线横滨湾大桥＋K3 狩场线＋K1 横羽线＋K5 大黑线）','横浜ベイブリッジ周回（湾岸線ベイブリッジ＋K3狩場線＋K1横羽線＋K5大黒線）','the Yokohama Bay Bridge loop (Bayshore Route over the Bay Bridge, K3 Kariba, K1 Yokohane, K5 Daikoku)'],
+};
+const HINT={
+ RB:{ccw:['彩虹桥→湾岸→辰巳PA→9号','レインボーブリッジ→湾岸→辰巳PA→9号','Rainbow Br. → Bayshore → Tatsumi PA → Rte 9'],cw:['9号→湾岸→彩虹桥→芝浦PA','9号→湾岸→レインボーブリッジ→芝浦PA','Rte 9 → Bayshore → Rainbow Br. → Shibaura PA']},
+ WY:{cw:['湾岸西行→翼桥→大黑PA→横羽','湾岸西行き→つばさ橋→大黒PA→横羽','Bayshore west → Tsubasa Br. → Daikoku PA → Yokohane'],ccw:['横羽→大黑PA→翼桥→湾岸东行','横羽→大黒PA→つばさ橋→湾岸東行き','Yokohane → Daikoku PA → Tsubasa Br. → Bayshore east']},
+ YB:{cw:['大黑PA→湾岸大桥→狩场→横羽','大黒PA→ベイブリッジ→狩場→横羽','Daikoku PA → Bay Bridge → Kariba → Yokohane'],ccw:['横羽→狩场→湾岸大桥→大黑PA','横羽→狩場→ベイブリッジ→大黒PA','Yokohane → Kariba → Bay Bridge → Daikoku PA']},
+};
+const PANAME={'辰巳第一PA':['辰巳第一PA','辰巳第一PA','Tatsumi No.1 PA'],'芝浦PA':['芝浦PA','芝浦PA','Shibaura PA'],'大黒PA':['大黑PA','大黒PA','Daikoku PA']};
+const PAQ={'辰巳第一PA':'辰巳第一パーキングエリア','芝浦PA':'芝浦パーキングエリア','大黒PA':'大黒パーキングエリア'};
+// ramp names in rōmaji for the English page (OSM's name:en is patchy and sometimes wrong)
+const ROMA={'さいたま見沼':'Saitama-Minuma','みなとみらい':'Minatomirai','一ツ橋':'Hitotsubashi','一之江':'Ichinoe','三ツ沢':'Mitsuzawa','三渓園':'Sankeien','三軒茶屋':'Sangenjaya','上野':'Ueno','与野':'Yono','中台':'Nakadai','中環大井南':'C2 Oi-minami','中環小松川':'C2 Komatsugawa','中野長者橋':'Nakano-chojabashi','五反田':'Gotanda','京橋':'Kyobashi','代々木':'Yoyogi','代官町':'Daikancho','入谷':'Iriya','八潮南':'Yashio-minami','初台':'Hatsudai','初台南':'Hatsudai-minami','加平':'Kahei','加賀':'Kaga','北の丸':'Kitanomaru','北池袋':'Kita-ikebukuro','千住新橋':'Senju-shinbashi','千鳥町':'Chidoricho','台場':'Daiba','向島':'Mukojima','四つ木':'Yotsugi','塩浜':'Shiohama','外苑':'Gaien','大井':'Oi','大井南':'Oi-minami','大師':'Daishi','大黒':'Daikoku','子安':'Koyasu','守屋町':'Moriyacho','安行':'Angyo','宝町':'Takaracho','富ヶ谷':'Tomigaya','小松川':'Komatsugawa','小菅':'Kosuge','岸谷生麦':'Kishiya-namamugi','幡ヶ谷':'Hatagaya','平井大橋':'Hirai-ohashi','平和島':'Heiwajima','幸浦':'Sachiura','戸田南':'Toda-minami','戸越':'Togoshi','扇大橋':'Ogi-ohashi','新井宿':'Araijuku','新宿':'Shinjuku','新富町':'Shintomicho','新山下':'Shin-yamashita','新木場':'Shinkiba','新板橋':'Shin-itabashi','新横浜':'Shin-yokohama','新都心':'Shintoshin','新都心西':'Shintoshin-nishi','早稲田':'Waseda','晴海':'Harumi','本牧ふ頭':'Honmoku-futo','本町':'Honcho','杉田':'Sugita','東扇島':'Higashi-ogishima','東池袋':'Higashi-ikebukuro','東神奈川':'Higashi-kanagawa','東銀座':'Higashi-ginza','東領家':'Higashi-ryoke','板橋本町':'Itabashi-honcho','枝川':'Edagawa','横浜公園':'Yokohama-koen','横浜港北':'Yokohama-kohoku','横浜港北JCT/横浜港北':'Yokohama-kohoku','横浜青葉JCT/横浜青葉':'Yokohama-aoba','横浜駅東口':'Yokohama Sta. East','横浜駅西口':'Yokohama Sta. West','殿町':'Tonomachi','永田':'Nagata','永福':'Eifuku','汐入':'Shioiri','汐留':'Shiodome','池尻':'Ikejiri','浜川崎':'Hama-kawasaki','浜町':'Hamacho','浦和北':'Urawa-kita','浦和南':'Urawa-minami','浦安':'Urayasu','浮島':'Ukishima','清新町':'Seishincho','清洲橋':'Kiyosubashi','渋谷':'Shibuya','港北':'Kohoku','湾岸環八':'Wangan-kanpachi','滝野川':'Takinogawa','王子北':'Oji-kita','王子南':'Oji-minami','用賀':'Yoga','目黒':'Meguro','石川町':'Ishikawacho','磯子':'Isogo','神田橋':'Kandabashi','福住':'Fukuzumi','空港中央':'Kuko-chuo','空港西':'Kuko-nishi','箱崎':'Hakozaki','芝公園':'Shibakoen','芝浦':'Shibaura','花之木':'Hananoki','荏原':'Ebara','葛西':'Kasai','西池袋':'Nishi-ikebukuro','西神田':'Nishi-kanda','護国寺':'Gokokuji','豊洲':'Toyosu','足立入谷':'Adachi-iriya','鈴ケ森':'Suzugamori','銀座':'Ginza','錦糸町':'Kinshicho','阪東橋':'Bandobashi','霞が関':'Kasumigaseki','飯倉':'Iikura','飯田橋':'Iidabashi','馬場':'Baba','駒形':'Komagata','高井戸':'Takaido','高島平':'Takashimadaira','高松':'Takamatsu','高樹町':'Takagicho','鹿浜橋':'Shikahamabashi'};
+// expressway names in English (keys: OSM name without the 首都高速 prefix)
+const RNAME={'都心環状線':'C1 Inner Circular','中央環状線':'C2 Central Circular','湾岸線':'Bayshore Route','湾岸分岐線':'Bayshore branch','1号上野線':'Rte 1 Ueno','1号羽田線':'Rte 1 Haneda','1号':'Rte 1','2号目黒線':'Rte 2 Meguro','3号渋谷線':'Rte 3 Shibuya','4号新宿線':'Rte 4 Shinjuku','5号池袋線':'Rte 5 Ikebukuro','6号向島線':'Rte 6 Mukojima','6号三郷線':'Rte 6 Misato','7号小松川線':'Rte 7 Komatsugawa','9号深川線':'Rte 9 Fukagawa','10号晴海線':'Rte 10 Harumi','11号台場線':'Rte 11 Daiba','川口線':'S1 Kawaguchi','埼玉大宮線':'S2 Saitama-Omiya','埼玉新都心線':'S5 Saitama-Shintoshin','神奈川1号横羽線':'K1 Yokohane','神奈川１号横羽線':'K1 Yokohane','神奈川2号三ツ沢線':'K2 Mitsuzawa','神奈川3号狩場線':'K3 Kariba','神奈川5号大黒線':'K5 Daikoku','神奈川6号川崎線':'K6 Kawasaki','神奈川7号横浜北線':'K7 Yokohama-hokusen','神奈川7号横浜北西線':'K7 Yokohama-hokuseisen'};
+const rampName=n=>{if(LI!==2)return n;const m=n.match(/^(.*?)(入口|出口)$/);if(!m)return n;const r=ROMA[m[1]];return r?r+(m[2]==='入口'?' entrance':' exit'):n};
+const paName=p=>(PANAME[p]||[p,p,p])[LI];
+const roadName=s=>LI===2?(RNAME[s]||s):s;
+const loopName=k=>RT[k].n[LI];
+const dirName=(loop,dir)=>COURSE(loop)?t(dir):t(dir==='ccw'?'dirCcw':'dirCw');
+const dirHint=(loop,dir)=>COURSE(loop)?HINT[loop][dir][LI]:t(dir);
+// direction inside step 2: zh "逆时针（…）", ja "反時計回り：…" (the step already has brackets), en "anticlockwise: …"
+const dirLabel=(loop,dir)=>{const r=t(dir==='ccw'?'dirCcw':'dirCw'),c=t(dir);
+ if(COURSE(loop)){const h=HINT[loop][dir][LI];return LI===0?c+'（'+h+'）':LI===1?c+'：'+h:c.toLowerCase()+': '+h}
+ return LI===0?r+'（'+c+'）':LI===1?r+'・'+c:r.toLowerCase()+' ('+c.toLowerCase()+')'};
+
+let D,N,E,OUT,LOOPS,ST;
+const S={place:null,loop:'C1',dir:'ccw',veh:'n',xmode:'best',pa:true,ent:null,ext:null,lang:null,voice:true};
+let pick=false,cur=null,view=null,locBusy=false;
+let NV=null;                                          // navigation state while guiding (see "in-page navigation")
+
+/* ---------- data ---------- */
+const dec=a=>{const o=[];let la=0,lo=0;for(let i=0;i<a.length;i+=2){la+=a[i];lo+=a[i+1];o.push([la/1e5,lo/1e5])}return o};
+function prep(){
+ N=dec(D.nodes);
+ E=D.edges.map(([f,t,len,nm,link,tun,g])=>({f,t,len,nm:D.names[nm],link,tun,pts:dec(g)}));
+ OUT=N.map(()=>[]);E.forEach((e,i)=>OUT[e.f].push(i));
+ LOOPS={};
+ for(const [k,L] of Object.entries(D.loops)){
+  const s=new Map(),at=new Map();let acc=0;
+  L.e.forEach((ei,i)=>{s.set(E[ei].f,acc);at.set(E[ei].f,i);acc+=E[ei].len});
+  LOOPS[k]={e:L.e,len:acc,s,at,wp:L.wp,pa:L.pa||[],set:new Set(at.keys())};
+ }
+ ringInit();
+ ST=D.stations.map(([n,la,lo,zh,en,kana])=>({n,p:[la,lo],zh,en,kana,key:(n+'|'+zh+'|'+en+'|'+kana).toLowerCase()}));
+}
+const stOf=n=>ST&&ST.find(s=>s.n===n);
+const stName=s=>!s?'':LI===0?(s.zh.split('|')[0]||s.n):LI===2?(s.en.split('|')[0]||s.n):s.n;
+function dijkstra(src,targets,maxd){
+ const n=N.length,dist=new Float64Array(n).fill(Infinity),pe=new Int32Array(n).fill(-1),done=new Uint8Array(n);
+ let h;if(Array.isArray(src)){h=src.map(([v,d])=>[d,v]).sort((a,b)=>a[0]-b[0]);for(const [d,v] of h)dist[v]=Math.min(dist[v],d);src=-1}
+ else{h=[[0,src]];dist[src]=0}let hit=-1;
+ const push=x=>{h.push(x);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+ const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let a=2*i+1,b=a+1,m=i;if(a<h.length&&h[a][0]<h[m][0])m=a;if(b<h.length&&h[b][0]<h[m][0])m=b;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return t};
+ while(h.length){const [d,u]=pop();if(done[u])continue;done[u]=1;
+  if(targets&&targets.has(u)){hit=u;break}
+  if(d>maxd)break;
+  for(const ei of OUT[u]){const e=E[ei],nd=d+e.len;if(nd<dist[e.t]){dist[e.t]=nd;pe[e.t]=ei;push([nd,e.t])}}}
+ return{dist,pe,hit};
+}
+const back=(pe,src,t)=>{const o=[];let u=t,g=0;while(u!==src&&pe[u]>=0&&g++<100000){o.push(pe[u]);u=E[pe[u]].f}return o.reverse()};
+const closedEnt=(n,lk)=>D.closed.entry.some(([a,b])=>a===n&&(!b||b===lk));
+const closedExt=(n,lk)=>D.closed.exit.some(([a,b])=>a===n&&(!b||b===lk));
+const names=list=>{const o=[];for(const ei of list){const e=E[ei];if(e.link||!e.nm)continue;const s=roadName(e.nm.replace(/^首都高速(道路)?/,''));if(o[o.length-1]!==s)o.push(s)}return o};
+
+/* ---------- planning ---------- */
+function plan(){
+ const lk=S.loop+'_'+S.dir,L=LOOPS[lk],H=[S.place.lat,S.place.lon];
+ let cands=D.entries.map((e,i)=>({i,e,ds:dist(H,e.p)})).filter(c=>!closedEnt(c.e.n,lk)).sort((a,b)=>a.ds-b.ds);
+ const ents=[];
+ const apmax=APMAX[S.loop]||45000;
+ for(const c of cands.slice(0,40)){
+  if(ents.length>=6&&c.ds>ents[0].ds*1.8+3000)break;
+  const r=dijkstra(c.e.v,L.set,apmax);
+  if(r.hit<0)continue;
+  c.J=r.hit;c.ap=r.dist[r.hit];c.apE=back(r.pe,c.e.v,r.hit);
+  c.t=DETOUR*c.ds/SURF+c.ap/EXP;ents.push(c);
+ }
+ if(!ents.length)return null;
+ const byName=new Map();for(const c of ents.sort((a,b)=>a.t-b.t))if(!byName.has(c.e.n))byName.set(c.e.n,c);
+ const elist=[...byName.values()].slice(0,5);
+ const en=elist.find(c=>c.i===S.ent)||elist[0];
+ // after the ring you may ride back toward home before getting off (long approaches to the Yokohama courses)
+ const r2=dijkstra(en.J,null,XMAX[S.loop]||en.ap+14000),rT=dijkstra(en.e.v,null,120000);
+ // JDM courses: the ring counts as done at any fork in its last 2.5 km and before an optional connector
+ // (K6 川崎線 only closes the 湾岸・横羽 ring), so you may peel off there toward home instead of
+ // riding on past the join. C1/C2 keep "next exit after the join".
+ const k0=L.at.get(en.J),loopE=L.e.slice(k0).concat(L.e.slice(0,k0));
+ let suf=0,plain=0;const seeds=[];
+ if(COURSE(S.loop)){
+  for(let i=loopE.length-1;i>0;i--){const e=E[loopE[i]],isOpt=!!(OPT[S.loop]&&e.nm.includes(OPT[S.loop]));
+   if(!isOpt&&plain+e.len>2500)break;
+   suf+=e.len;if(!isOpt)plain+=e.len;seeds.push(e.f)}
+ }
+ let r3=null;
+ if(seeds.length){let acc=0;const ss=[];for(let i=loopE.length-1;i>=loopE.length-seeds.length;i--){acc+=E[loopE[i]].len;ss.push([E[loopE[i]].f,suf-acc])}
+  r3=dijkstra(ss,null,(XMAX[S.loop]||en.ap+14000)+suf)}
+ let xs=[];
+ D.exits.forEach((x,i)=>{if(closedExt(x.n,lk))return;let a=r2.dist[x.v],src=0;
+  if(r3&&r3.dist[x.v]-suf<(isFinite(a)?a:1e12)){a=r3.dist[x.v]-suf;src=1}
+  if(!isFinite(a))return;
+  const ds=dist(x.p,H),td=Math.min(rT.dist[x.v],en.ap+a+(src?L.len:0)),y=toll(td,S.veh),tt=a/EXP+DETOUR*ds/SURF;
+  xs.push({i,x,after:a,src,ds,td,y,score:S.xmode==='first'?a:y+tt/60*YEN_PER_MIN})});
+ xs.sort((a,b)=>a.score-b.score);
+ const seen=new Set();xs=xs.filter(o=>!seen.has(o.x.n)&&seen.add(o.x.n)).slice(0,5);
+ if(!xs.length)return null;
+ const ex=xs.find(o=>o.i===S.ext)||xs[0];
+ ex.E=ex.src?back(r3.pe,-1,ex.x.v):back(r2.pe,en.J,ex.x.v);
+ // part of the ring actually left out: from the fork where the way home branches off to the join point
+ let cut=0,cutOpt=false;
+ if(ex.src){const f0=ex.E.length?E[ex.E[0]].f:ex.x.v;
+  for(let i=loopE.length-1;i>=loopE.length-seeds.length;i--){const e=E[loopE[i]];cut+=e.len;
+   if(OPT[S.loop]&&e.nm.includes(OPT[S.loop]))cutOpt=true;if(e.f===f0)break}}
+ for(const o of xs)o.drive=o.after+(o.src?suf:0);
+ const pas=(S.pa?L.pa:[]).filter(p=>((p[3]-L.s.get(en.J))%L.len+L.len)%L.len<L.len-cut);
+ return{lk,L,H,en,elist,ex,xs,loopE,pas,cut,cutOpt,wps:waypoints(lk,L,en,pas,cut)};
+}
+// Google Maps stops at every waypoint until the driver taps Continue, so link ① carries only NSTOP of them
+// (a PA counts as one), and the same NSTOP per course whatever the start: their legs are checked once in Google.
+// Three also fits phone browsers, which drop waypoints past three.
+const NSTOP=3,STOPS={};
+// Anchor offsets (m along the course) whose legs were each checked in Google Maps on 2026-12-20; "+pa" sets add the PA.
+// C2's legs through the 山手トンネル could not be checked (Google routed round a closure there that day).
+// 11500 on YB_cw was dropped: Google takes it for the street beside K1 at 桜木町 and leaves the expressway for it.
+const STOPSET={C1_ccw:[2500,7200,12100],C1_cw:[1900,6400,11300],C2_ccw:[2100,26900,45750],C2_cw:[9850,26550,54100],
+ RB_ccw:[2200,8300,15100],'RB_ccw+pa':[0,4950],RB_cw:[500,7150,12750],'RB_cw+pa':[500,7150],
+ WY_ccw:[9450,18150,25000],'WY_ccw+pa':[9450,25000],WY_cw:[8950,17550,26000],'WY_cw+pa':[8950,26000],
+ YB_ccw:[800,7200,14600],'YB_ccw+pa':[2550,8800],YB_cw:[4100,12450,17800],'YB_cw+pa':[12450,16400]};
+function fixedStops(lk,usePa){
+ const key=lk+(usePa?'+pa':'');if(STOPS[key])return STOPS[key];
+ const L=LOOPS[lk],opt=OPT[lk.slice(0,2)],pa=usePa?L.pa:[],len=L.len,circ=(a,b)=>{const d=Math.abs(a-b)%len;return Math.min(d,len-d)};
+ const set=STOPSET[key]&&STOPSET[key].map(o=>L.wp.find(a=>a[2]===o));
+ if(set&&set.every(Boolean)){
+  const out=set.map(a=>({p:[a[0],a[1]],k:'loop',s:a[2]}));
+  for(const p of pa)out.push({p:[p[1],p[2]],g:PAQ[p[0]],k:'pa',n:p[0],s:p[3]});
+  return STOPS[key]=out.sort((a,b)=>a.s-b.s);
+ }
+ // data rebuilt and the checked anchors moved: pick well-spread, well-clear ones (check them in Google again)
+ const starts=[];{let s=0;for(const ei of L.e){starts.push([s,E[ei]]);s+=E[ei].len}}
+ const edgeAt=s=>{let lo=0,hi=starts.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(starts[m][0]<=s)lo=m;else hi=m-1}return starts[lo][1]};
+ // never on a connector that may be skipped, nor right beside the PA detour
+ // an anchor's score is its distance (m) from other roads: low ones get snapped by Google onto a road beside them
+ // (C2 at 池袋 scored 11 and was taken for Route 5), so only well-clear anchors unless a stretch has none
+ const all=L.wp.filter(a=>!(opt&&edgeAt(a[2]).nm.includes(opt))&&!pa.some(p=>circ(a[2],p[3])<600));
+ const step=len/NSTOP;
+ let top=null;
+ for(const [floor,win] of [[25,0.4],[25,0.55],[10,0.55]]){
+  const cand=all.filter(a=>a[3]>=floor),firsts=pa.length?[pa[0][3]]:cand.map(a=>a[2]);
+  for(const t0 of firsts){let tot=0;const pick=[];
+   for(let i=pa.length?1:0;i<NSTOP;i++){const tg=(t0+i*step)%len;let b=null;
+    for(const a of cand){const d=circ(a[2],tg);if(d>step*win||pick.includes(a))continue;const sc=2*Math.min(a[3],60)-d/80;if(!b||sc>b.sc)b={sc,a}}
+    if(!b){tot=-1e9;break}pick.push(b.a);tot+=b.sc}
+   if(tot>-1e9&&(!top||tot>top.tot))top={tot,pick}}
+  if(top)break}
+ const out=(top?top.pick:[]).map(a=>({p:[a[0],a[1]],k:'loop',s:a[2]}));
+ // PA by name: a coordinate inside a PA snaps onto the carriageway beside it, the name uses Google's own PA entrance
+ for(const p of pa)out.push({p:[p[1],p[2]],g:PAQ[p[0]],k:'pa',n:p[0],s:p[3]});
+ return STOPS[key]=out.sort((a,b)=>a.s-b.s);
+}
+function waypoints(lk,L,en,pas,cut){
+ const sJ=L.s.get(en.J),Lc=L.len-cut,off=s=>((s-sJ)%L.len+L.len)%L.len;
+ return fixedStops(lk,S.pa&&L.pa.length>0).map(w=>({...w,o:off(w.s)}))
+  .filter(w=>w.o<Lc-150&&(w.k!=='pa'||pas.some(p=>p[0]===w.n)))      // nothing in the part left out at the end
+  .sort((a,b)=>a.o-b.o);
+}
+// where link ① ends: a point on the off-ramp itself when there is one clear of other roads, else where it meets the street
+const exitDest=x=>x.w&&x.w[2]?[x.w[0],x.w[1]]:x.p;
+const ll=p=>typeof p==='string'?encodeURIComponent(p):p[0].toFixed(6)+','+p[1].toFixed(6);
+const GL=()=>['zh-CN','ja','en'][LI];
+function gurl(o,d,w,nav){let u='https://www.google.com/maps/dir/?api=1';if(o)u+='&origin='+ll(o);u+='&destination='+ll(d);
+ if(w.length)u+='&waypoints='+w.map(ll).join('%7C');u+='&travelmode=driving';if(nav)u+='&dir_action=navigate';return u}
+// return leg with "avoid tolls" ticked (Google's own route URL form; the api=1 form has no avoid option)
+const backUrl=(a,b)=>`https://www.google.com/maps/dir/${ll(a)}/${ll(b)}/data=!4m4!4m3!2m1!2b1!3e0?hl=${GL()}`;
+
+/* ---------- place labels ---------- */
+function placeLabel(p){
+ if(!p)return'—';
+ if(p.src==='st')return stName(stOf(p.st))||p.st;
+ if(p.src==='gps')return t('myLoc');
+ if(p.src==='pick')return p.near?t('near',{s:stName(stOf(p.near))||p.near}):t('mapPt');
+ if(p.src==='coord')return p.near&&stOf(p.near)?t('near',{s:stName(stOf(p.near))}):t('coordPt');
+ return p.name||'—';
+}
+
+/* ---------- render result ---------- */
+function render(){
+ if(!D||!S.place)return;
+ const res=$('res');
+ cur=plan();
+ if(!cur){res.innerHTML=`<div class="warn">${esc(t('notFound'))}</div>`;$('dock').hidden=true;drawRoute();return}
+ const {L,H,en,ex,elist,xs,wps,pas,cut,cutOpt}=cur;
+ const lp=L.len-cut,total=en.ap+L.len+ex.after,course=COURSE(S.loop);
+ const minutes=Math.round((DETOUR*en.ds/SURF+total/EXP+DETOUR*ex.ds/SURF)/60);
+ const apN=names(en.apE),exN=names(ex.E),sep=LI===2?' → ':' → ';
+ const gps=S.place.src==='gps',home=gps?t('startPt'):placeLabel(S.place),inN=rampName(en.e.n),outN=rampName(ex.x.n);
+ // ① never names an origin: given one away from the phone, Google Maps opens a route preview instead of navigating
+ const pts=wps.map(w=>w.g||w.p),X=exitDest(ex.x);
+ const link=gurl(null,X,pts,true),prev=gurl(H,X,pts,false),bk=backUrl(X,H),ok=navOK();
+ cur.bk=bk;cur.home=home;
+ const nLoop=wps.filter(w=>w.k==='loop').length,nPa=wps.filter(w=>w.k==='pa').length;
+ const parts=[t('wpLoop',{n:nLoop})];if(nPa)parts.push(t('wpPa',{n:nPa}));
+ const s3=(cut?(cutOpt?t('s3opt',{k:km(cut)}):t('s3cut',{k:km(cut)})):t(course?'s3course':'s3ring'))+(pas.length?t('paStop',{p:esc(pas.map(p=>paName(p[0])).join(t('sep')))}):'');
+ const s4=t('s4',{c:cut?t('home4'):t('cont'),v:exN.length?t('via4',{r:esc(exN.join(sep))}):'',k:km(Math.max(0,ex.after+cut)),x:esc(outN)});
+ const lapTxt=course?loopName(S.loop):S.loop+' '+dirName(S.loop,S.dir);
+ res.innerHTML=`
+ <div class="board"><div class="in">
+  <div><small>${esc(t('bIn'))}</small><b>${esc(inN)}</b></div><i aria-hidden="true">→</i>
+  <div class="mid"><small>${esc(t('bLoop'))}</small><b>${esc(lapTxt)}</b></div><i aria-hidden="true">→</i>
+  <div><small>${esc(t('bOut'))}</small><b>${esc(outN)}</b></div>
+ </div></div>
+ <div class="stats">
+  <div class="stat fee"><b>¥${ex.y.toLocaleString()}</b><span>${esc(t('fee'))}</span></div>
+  <div class="stat"><b>${km(total)}</b><span>${esc(t('dist'))}</span></div>
+  <div class="stat"><b>${minutes}</b><span>${esc(t('mins'))}</span></div>
+ </div>
+ <ol class="steps">
+  <li>${t('s1',{h:esc(home),i:esc(inN)})} <small>${esc(t('line',{k:km(en.ds)}))}</small></li>
+  <li>${t('s2',{v:apN.length?esc(t('via2',{r:apN.join(sep)})):'',l:esc(LONG[S.loop][LI]),d:esc(dirLabel(S.loop,S.dir))})} <small>${km(en.ap)} km</small></li>
+  <li>${s3} <small>${km(lp)} km</small></li>
+  <li>${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>
+  <li>${esc(t('s5',{h:home}))} <small>${esc(t('line',{k:km(ex.ds)}))}</small></li>
+ </ol>
+ ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('navOpen'))}</a>`:''}
+ <div class="btns"><button id="simBtn">${esc(t('sim'))}</button></div>
+ <p class="note">${esc(t(ok?'navNote':NAV_URL?'navOpenNote':'navNo'))}</p>
+ <div class="sub orgm">${esc(t('orGM'))}</div>
+ <a class="go two" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('nav1',{x:outN}))}</a>
+ <a class="go three" href="${esc(bk)}" target="_blank" rel="noopener">${esc(t('nav2',{h:home}))}</a>
+ <div class="btns"><a href="${esc(prev)}" target="_blank" rel="noopener">${esc(t('preview'))}</a><button id="copyBtn">${esc(t('copy'))}</button></div>
+ <p class="note">${esc(t('wpNote',{n:wps.length,p:parts.join(t('sep'))}))}</p>
+ ${course?`<p class="warn">${esc(t('paWarn'))}</p>`:''}
+ <details open><summary>${esc(t('altIn'))}</summary><ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t('altInL',{a:km(c.ds),b:km(c.ap)}))}</span></li>`).join('')}</ul></details>
+ <details open><summary>${esc(t('altOut'))}</summary><ul class="alt">${xs.map(q=>`<li data-ext="${q.i}" aria-current="${q===ex}"><span>${esc(rampName(q.x.n))}</span><span>${esc(t('altOutL',{y:q.y.toLocaleString(),a:km(q.drive),b:km(q.ds)}))}</span></li>`).join('')}</ul></details>
+ <details><summary>${esc(t('info'))}</summary><div class="note">
+  <p>${esc(t('i1'))}</p><p>${t('i2')}</p><p>${esc(t('i3'))}</p>
+  <p>${t('i4',{d:esc(D.built),a:`<a href="https://www.shutoko.jp/traffic/" target="_blank" rel="noopener">${esc(t('i4a'))}</a>`})}</p>
+  <p>${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a></p>
+  <p>${esc(t('i5'))}</p></div></details>`;
+ res.querySelectorAll('[data-ent]').forEach(li=>li.onclick=()=>{S.ent=+li.dataset.ent;S.ext=null;save();render();fit()});
+ res.querySelectorAll('[data-ext]').forEach(li=>li.onclick=()=>{S.ext=+li.dataset.ext;save();render()});
+ $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast(t('copied'))}catch(e){toast(t('copyFail'))}};
+ const dk=$('dock');dk.hidden=false;
+ dk.innerHTML=`<div><b>¥${ex.y.toLocaleString()}</b><small>${esc(inN)} → ${esc(outN)}</small></div>`+
+  (ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('dockGo'))}</a>`:`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
+ for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=()=>navStart(false);
+ $('simBtn').onclick=()=>navStart(true);
+ drawRoute();
+}
+function toast(s){const el=$('toast');el.textContent=s;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
+
+/* ---------- map ---------- */
+const NS='http://www.w3.org/2000/svg',svg=$('map');
+const mk=(tg,a,p)=>{const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+let gAll,gWater,gNet,gLoop,gRoute,gMark,gCar;
+const pathD=pts=>pts.map((p,i)=>{const q=PX(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
+function drawBase(){
+ svg.innerHTML='';
+ // gAll turns with the car in navigation (heading up); the car itself sits above it, always pointing up
+ gAll=mk('g',{},svg);gCar=mk('g',{},svg);
+ gWater=mk('g',{},gAll);gNet=mk('g',{},gAll);gLoop=mk('g',{},gAll);gRoute=mk('g',{},gAll);gMark=mk('g',{},gAll);
+ const coast=[],river=[];
+ for(const [k,g] of D.water)(k?river:coast).push(pathD(dec(g)));
+ mk('path',{d:coast.join(''),fill:'none',stroke:'var(--water)','stroke-width':2.2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'},gWater);
+ mk('path',{d:river.join(''),fill:'none',stroke:'var(--water)','stroke-width':3.5,'stroke-opacity':.7,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'},gWater);
+ const inLoop=new Set();for(const L of Object.values(LOOPS))L.e.forEach(e=>inLoop.add(e));
+ mk('path',{d:E.filter((e,i)=>!inLoop.has(i)).map(e=>pathD(e.pts)).join(''),fill:'none',stroke:'var(--net)','stroke-width':1.6,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'},gNet);
+ mk('path',{d:[...inLoop].map(i=>pathD(E[i].pts)).join(''),fill:'none',stroke:'var(--loop)','stroke-width':2.6,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'},gNet);
+}
+function marker(p,label,cls){
+ const q=PX(p[0],p[1]),g=mk('g',{'data-x':q[0],'data-y':q[1],class:'mk'},gMark);
+ if(cls==='home'){mk('rect',{x:-9,y:-9,width:18,height:18,rx:4,fill:'var(--ink)',stroke:'var(--map)','stroke-width':2.5},g)}
+ else if(cls==='gps'){mk('circle',{r:9,fill:'#1a73e8',stroke:'#fff','stroke-width':3},g)}
+ else if(cls==='pa'){mk('rect',{x:-8,y:-8,width:16,height:16,rx:3,fill:'var(--pa)',stroke:'#fff','stroke-width':2},g);mk('text',{x:0,y:4.5,'font-size':11,'text-anchor':'middle','font-weight':800,fill:'#fff',style:'stroke-width:0'},g).textContent='P'}
+ else if(cls==='wp'){mk('circle',{r:7,fill:'var(--panel)',stroke:'var(--acc)','stroke-width':2.5},g);mk('text',{x:0,y:4,'font-size':10,'text-anchor':'middle','font-weight':700,fill:'var(--acc)',style:'stroke-width:0'},g).textContent=label;label=''}
+ else mk('circle',{r:8,fill:cls==='in'?'var(--sign)':'var(--acc)',stroke:'#fff','stroke-width':2.5},g);
+ if(label)mk('text',{x:13,y:5,'font-size':14,'font-weight':700,fill:'var(--ink)'},g).textContent=label;
+ return g;
+}
+function arrows(L,loopE){
+ // small arrowheads along the loop showing direction
+ const pts=[];for(const ei of loopE)for(const p of E[ei].pts)pts.push(PX(p[0],p[1]));
+ let acc=0,next=L.len/16;const out=[];
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  while(acc+d>=next&&d>0){const tt=(next-acc)/d;out.push([a[0]+tt*(b[0]-a[0]),a[1]+tt*(b[1]-a[1]),Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]);next+=L.len/8}
+  acc+=d}
+ for(const [x,y,ang] of out){const g=mk('g',{'data-x':x,'data-y':y,'data-r':ang,class:'mk'},gMark);mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',fill:'var(--acc)',stroke:'var(--map)','stroke-width':1.5},g)}
+}
+function homeMark(){
+ const p=S.place;if(!p)return;
+ if(p.src==='gps'){if(p.acc){const q=PX(p.lat,p.lon);mk('circle',{cx:q[0],cy:q[1],r:Math.min(p.acc,3000),fill:'#1a73e8','fill-opacity':.12,stroke:'#1a73e8','stroke-opacity':.5,'vector-effect':'non-scaling-stroke'},gRoute)}
+  marker([p.lat,p.lon],placeLabel(p),'gps')}
+ else marker([p.lat,p.lon],placeLabel(p),'home');
+}
+function drawRoute(){
+ if(!gRoute)return;
+ if(NV){drawNav();return}
+ gRoute.innerHTML='';gMark.innerHTML='';
+ if(!cur){homeMark();place();return}
+ const {en,ex,loopE,L,wps,H}=cur;
+ const line=(eids,w,dash)=>mk('path',{d:eids.map(i=>pathD(E[i].pts)).join(''),fill:'none',stroke:'var(--acc)','stroke-width':w,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round',...(dash?{'stroke-dasharray':dash}:{})},gRoute);
+ const sp=(a,b)=>mk('path',{d:pathD([a,b]),fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'2 6','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
+ sp(H,en.e.p);sp(ex.x.p,H);
+ line(loopE,5);line(en.apE,4,'9 5');line(ex.E,4,'9 5');
+ arrows(L,loopE);
+ let n=0;for(const w of wps)if(w.k==='loop')marker(w.p,String(++n),'wp');else if(w.k==='pa')marker(w.p,paName(w.n),'pa');
+ marker(en.e.p,rampName(en.e.n),'in');marker(ex.x.p,rampName(ex.x.n),'out');homeMark();
+ place();
+}
+function size(){const r=svg.getBoundingClientRect();return[r.width||800,r.height||600]}
+function place(){
+ if(!view)return;const [W,Hh]=size(),k=view.w/W;
+ svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.w*Hh/W}`);
+ const rot=navRot();
+ if(gAll){if(rot)gAll.setAttribute('transform',`rotate(${(-rot).toFixed(2)} ${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)})`);else gAll.removeAttribute('transform')}
+ // labels stay upright when the map turns
+ for(const g of gMark?gMark.children:[]){const r=g.dataset.r;g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})${r?` rotate(${r})`:rot?` rotate(${rot.toFixed(2)})`:''}`)}
+ if(gCar){if(NV&&NV.car){const cr=rot?0:NV.hd;gCar.setAttribute('transform',`translate(${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)}) scale(${k})${cr?` rotate(${cr.toFixed(1)})`:''}`)}else gCar.removeAttribute('transform')}
+}
+function fit(){
+ const [W,Hh]=size();let pts=[];
+ if(cur){for(const ei of cur.loopE.concat(cur.en.apE,cur.ex.E))for(const p of E[ei].pts)pts.push(p);pts.push(cur.H)}
+ else if(S.place)pts=[[S.place.lat-0.03,S.place.lon-0.04],[S.place.lat+0.03,S.place.lon+0.04]];
+ else pts=N;
+ let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const p of pts){const q=PX(p[0],p[1]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+ const pad=0.1,w=Math.max(x1-x0,(y1-y0)*W/Hh)*(1+2*pad)+400;
+ view={x:(x0+x1)/2-w/2,y:(y0+y1)/2-w*Hh/W/2,w};place();
+}
+function zoomAt(f,cx,cy){const [W]=size();const mx=view.x+cx/W*view.w,my=view.y+cy/W*view.w;view.w=Math.max(300,Math.min(150000,view.w*f));view.x=mx-cx/W*view.w;view.y=my-cy/W*view.w;place()}
+$('zin').onclick=()=>{if(!view)return;const [W,Hh]=size();zoomAt(0.6,W/2,Hh/2)};
+$('zout').onclick=()=>{if(!view)return;const [W,Hh]=size();zoomAt(1/0.6,W/2,Hh/2)};
+$('zfit').onclick=()=>{if(view)fit()};
+svg.addEventListener('wheel',e=>{if(!view)return;e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(Math.pow(1.0015,e.deltaY),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const ptr=new Map();let moved=0,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+svg.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||!view)return;const [px,py]=ptr.get(e.pointerId),dx=e.clientX-px,dy=e.clientY-py;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ const [W]=size(),k=view.w/W;
+ if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(NV&&NV.follow){if(moved<10)return;navFollow(false)}view.x-=dx*k;view.y-=dy*k;place()}
+ else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=svg.getBoundingClientRect();moved+=10;if(pinch){zoomAt(pinch/d,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}pinch=d}});
+const up=e=>{const was=ptr.size===1&&moved<6;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+ if(was&&pick&&e.type==='pointerup'&&view){const r=svg.getBoundingClientRect(),[W]=size(),k=view.w/W,x=view.x+(e.clientX-r.left)*k,y=view.y+(e.clientY-r.top)*k,[la,lo]=UN(x,y);
+  const nst=ST.reduce((b,s)=>{const d=dist(s.p,[la,lo]);return d<b[0]?[d,s]:b},[1e12,null]);
+  setPlace({src:'pick',near:nst[0]<400?nst[1].n:null,lat:+la.toFixed(6),lon:+lo.toFixed(6)});setPick(false)}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+function setPick(v){pick=v;$('pickBtn').setAttribute('aria-pressed',v);svg.classList.toggle('pick',v);$('maptip').textContent=t(v?'tipPick':'tip')}
+$('pickBtn').onclick=()=>setPick(!pick);
+const ro=new ResizeObserver(()=>place());ro.observe(svg);
+
+/* ---------- live location ---------- */
+// Pages shown inside Claude run in a frame that may not read the location at all (no prompt, an instant refusal),
+// so the button falls back to fetching the coordinates from Google Maps and pasting them here.
+let helpKey=null;
+const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+function geoBlocked(){const fp=document.permissionsPolicy||document.featurePolicy;try{return!!(fp&&fp.allowsFeature&&!fp.allowsFeature('geolocation'))}catch(e){return false}}
+function locHelp(k){
+ helpKey=k;
+ $('locMsg').innerHTML=`<b>${esc(t(k))}</b><ol><li>${esc(t('lh1'))}</li><li>${esc(t('lh2'))}</li><li>${esc(t('lh3'))}</li></ol><a class="gm" href="https://www.google.com/maps/@?api=1&amp;map_action=map" target="_blank" rel="noopener">${esc(t('openGM'))}</a>`;
+}
+function clearMsg(){helpKey=null;$('locMsg').textContent=''}
+function locate(){
+ if(locBusy)return;
+ clearMsg();
+ if(!navigator.geolocation||!window.isSecureContext){locHelp('locNo');return}
+ if(geoBlocked()){locHelp('locFrame');return}
+ locBusy=true;syncLoc();
+ let done=false,retried=false;
+ const end=()=>{done=true;locBusy=false;clearTimeout(dog);syncLoc()};
+ const fail=k=>{if(done)return;end();locHelp(k)};
+ const dog=setTimeout(()=>fail('locTimeout'),25000);           // some in-app browsers never answer at all
+ const ok=pos=>{if(done)return;end();
+  const la=pos.coords.latitude,lo=pos.coords.longitude,a=Math.round(pos.coords.accuracy||0);
+  const far=dist([la,lo],[35.62,139.72]);
+  if(far>70000){$('locMsg').textContent=t('locFar',{k:Math.round(far/1000)});return}
+  setPlace({src:'gps',lat:+la.toFixed(6),lon:+lo.toFixed(6),acc:a,at:Date.now()});toast(t('locOk'))};
+ const err=e=>{if(done)return;
+  // no precise fix in time (indoors, PC without GPS): take a rough or recent one instead
+  if(e.code===3&&!retried){retried=true;navigator.geolocation.getCurrentPosition(ok,err,{enableHighAccuracy:false,timeout:10000,maximumAge:300000});return}
+  fail(e.code===1?(inFrame?'locFrame':'locDenied'):e.code===3?'locTimeout':'locUnavail')};
+ navigator.geolocation.getCurrentPosition(ok,err,{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+function syncLoc(){
+ const b=$('locBtn'),s=locBusy?t('locating'):(S.place&&S.place.src==='gps'?t('relocate'):t('locate'));
+ b.setAttribute('aria-busy',locBusy);b.querySelector('span').textContent=s;b.setAttribute('aria-label',s);
+}
+$('locBtn').onclick=locate;$('mloc').onclick=locate;
+
+/* ---------- in-page navigation (Shuto only) ---------- */
+// The page holds only the Shuto network, so it guides on the expressway (each fork that matters, then the exit)
+// and shows the surface legs as a straight-line arrow. Pages inside Claude get no location at all, so there the
+// button opens the copy published outside Claude, with the plan in the #fragment (never sent to a server).
+const NAV_URL='https://shuto-loop.github.io/';
+let GRID=null;
+const navOK=()=>!!navigator.geolocation&&window.isSecureContext&&!geoBlocked();
+function navLink(){return NAV_URL+'#go='+encodeURIComponent(JSON.stringify({place:S.place,loop:S.loop,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,ent:S.ent,ext:S.ext,lang:S.lang}))}
+const rawRoad=nm=>(nm||'').replace(/^首都高速(道路)?/,'');
+const brg=(a,b)=>(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI+360)%360;   // compass bearing; PX y points south
+const adiff=(a,b)=>((a-b)%360+540)%360-180;
+const navRot=()=>NV&&NV.follow&&NV.car&&NV.hd!=null&&NV.rot!=null?NV.rot:0;
+const capF=v=>LI===2&&v?v[0].toUpperCase()+v.slice(1):v;
+function fmtD(m){m=Math.max(0,m);return m<1000?(m<100?Math.round(m/10)*10:Math.round(m/50)*50)+' m':(m/1000).toFixed(m<10000?1:0)+' km'}
+function spokenD(m){m=Math.max(0,m);
+ if(m<950){const v=m<100?Math.round(m/10)*10:Math.round(m/50)*50;return LI===2?v+' '+t('uM'):v+t('uM')}
+ const v=(m/1000).toFixed(m<10000?1:0).replace(/\.0$/,'');return LI===2?v+' '+(v==='1'?'kilometre':t('uKm')):v+t('uKm')}
+
+// the drive on the Shuto as one polyline: P = vertices {x,y,s,k} (k: route edge the next segment lies on),
+// eS = where each route edge starts, parts per edge: 0 on the way to the loop, 1 the lap, 2 on to the exit
+function buildRoute(edges,parts,lapOff){
+ const P=[],eS=[];let s=0;
+ edges.forEach((ei,k)=>{eS.push(s);E[ei].pts.forEach((p,j)=>{const q=PX(p[0],p[1]);
+  if(P.length){const a=P[P.length-1];if(j===0){a.k=k;return}s+=Math.hypot(q[0]-a.x,q[1]-a.y)}
+  P.push({x:q[0],y:q[1],s,k})})});
+ if(P.length<2)return null;
+ const f=parts.indexOf(1),l=parts.lastIndexOf(1);
+ const R={edges,parts,P,eS,len:s,sA:f<0?0:eS[f],sB:l<0?0:l+1<edges.length?eS[l+1]:s,lapOff:lapOff||0};
+ R.lap=f>=0;R.M=maneuvers(R);return R;
+}
+function routeOfPlan(c){
+ const {en,ex,loopE}=c;let lap=loopE;
+ // the way home may branch off before the join point: the lap stops at that fork
+ if(ex.src){const f0=ex.E.length?E[ex.E[0]].f:ex.x.v;for(let i=loopE.length-1;i>0;i--)if(E[loopE[i]].f===f0){lap=loopE.slice(0,i);break}}
+ const R=buildRoute([...en.apE,...lap,...ex.E],[...en.apE.map(()=>0),...lap.map(()=>1),...ex.E.map(()=>2)]);
+ if(R)R.M.forEach(m=>{if(m.type==='exit')m.x=ex.x.n});
+ return R;
+}
+function segAt(R,s){const P=R.P;let lo=0,hi=P.length-1;if(s<=P[0].s)return 0;if(s>=P[hi].s)return hi-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].s<=s)lo=m;else hi=m}return lo}
+function posAt(R,s){s=Math.max(0,Math.min(R.len,s));const i=segAt(R,s),a=R.P[i],b=R.P[i+1]||a,f=b.s>a.s?(s-a.s)/(b.s-a.s):0;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,i}}
+function along(e,d){let a=PX(e.pts[0][0],e.pts[0][1]),acc=0;
+ for(let i=1;i<e.pts.length;i++){const b=PX(e.pts[i][0],e.pts[i][1]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(acc+l>=d){const f=(d-acc)/l;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}acc+=l;a=b}
+ return a}
+// a branch that stays ramps until it ends is an exit; one that reaches another expressway is a junction
+function altKind(a){
+ const seen=new Set([a]),q=[[a,0]];
+ while(q.length){const [x,d]=q.shift(),e=E[x];if(!e.link)return'road';const nd=d+e.len;if(nd>3000)continue;
+  for(const y of OUT[e.t])if(!seen.has(y)){seen.add(y);q.push([y,nd])}}
+ return'exit';
+}
+// which side the route's branch leaves on: walking both branches on from the fork, the first point where they
+// are 8 m apart sideways (measured across the way in) says which one peels off to the right
+function sideOf(R,k,alts){
+ const s=R.eS[k],U=posAt(R,s),B=posAt(R,s-80);let dx=U.x-B.x,dy=U.y-B.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+ const lat=(x,y)=>dx*(y-U.y)-dy*(x-U.x);          // > 0: right of the way in (PX y points south)
+ const right=a=>{let df=0;for(let d=30;d<=600;d+=15){const p=posAt(R,s+d),q=along(E[a],d);df=lat(p.x,p.y)-lat(q[0],q[1]);if(Math.abs(df)>=8)break}return df>0};
+ const r=alts.map(right);
+ return r.every(Boolean)?'R':r.every(v=>!v)?'L':'M';
+}
+// ring edges -> direction, to tell 内回り from 外回り where a radial splits to join C1 or C2
+const RING=new Map();
+function ringInit(){for(const lk of ['C1_ccw','C1_cw','C2_ccw','C2_cw'])if(LOOPS[lk])for(const e of LOOPS[lk].e)RING.set(e,lk.slice(3))}
+function jctNear(u){let b=null,bd=1500;for(const j of D.jct||[]){const d=dist(N[u],[j[2],j[3]]);if(d<bd){bd=d;b=j}}return b}
+// a maneuver wherever the route takes a branch that matters: onto another road, off at the exit,
+// or staying on at a junction where another expressway splits away (where lanes split and it is easy to go wrong)
+function maneuvers(R){
+ const M=[],n=R.edges.length;let road=null;
+ for(let k=0;k<n;k++){const ei=R.edges[k],e=E[ei];
+  if(k>0){const u=e.f,pv=E[R.edges[k-1]],alts=OUT[u].filter(a=>a!==ei&&E[a].t!==pv.f);
+   if(alts.length){
+    // branches that come back onto the route soon after (lane splits, toll plazas) are no choice
+    const ahead=new Set();for(let j=k+1;j<n&&R.eS[j]<R.eS[k]+3000;j++)ahead.add(E[R.edges[j]].f);
+    if(R.eS[k]+3000>R.len)ahead.add(E[R.edges[n-1]].t);
+    const real=alts.filter(a=>!ahead.has(E[a].t)&&dijkstra(E[a].t,ahead,1200).hit<0);
+    if(real.length){
+     let j=k;while(j<n&&E[R.edges[j]].link)j++;
+     // where the branch takes you: the road the route then stays on longest, up to the next junction split
+     // (a radial's own name often runs on up to where it merges into the ring; merges carry short odd names)
+     const len=new Map(),at=new Map();let got=0;
+     for(let i=k;i<n;i++){const x=E[R.edges[i]];
+      if(R.eS[i]-R.eS[k]>3000||(got>=300&&i>k&&OUT[x.f].some(a=>a!==R.edges[i]&&!E[a].link)))break;
+      if(x.link||!x.nm)continue;
+      const nm=rawRoad(x.nm);len.set(nm,(len.get(nm)||0)+x.len);if(!at.has(nm))at.set(nm,i);got+=x.len}
+     let to=null;for(const [nm,l] of len)if(to===null||l>len.get(to))to=nm;
+     const ti=to===null?-1:at.get(to);
+     const dl=ti<0||!/環状線$/.test(to)?null:RING.get(R.edges[ti])||null;   // C2's ring also runs on the 湾岸線
+     const exit=j>=n,stay=!exit&&to===road,jn=real.some(a=>altKind(a)==='road');
+     if(exit||!stay||jn){const o={s:R.eS[k],type:exit?'exit':stay?'stay':'fork',road:to,dl:stay?null:dl,side:sideOf(R,k,real),jct:exit?null:jctNear(u)},p=M[M.length-1];
+      // two forks a few metres apart that say the same thing (one junction drawn as two splits) are one
+      if(!(p&&o.s-p.s<600&&p.type===o.type&&p.side===o.side&&p.road===o.road&&p.dl===o.dl))M.push(o)}
+    }}}
+  if(!e.link&&e.nm)road=rawRoad(e.nm);
+ }
+ return M;
+}
+function infoEvents(R,pas,lapStarted){
+ const ev=[];
+ if(!lapStarted&&R.parts[0]===0&&R.lap)ev.push({s:R.sA,pre:0,k:'lapStart'});
+ if(R.lap&&R.sB<R.len-1)ev.push({s:R.sB,pre:0,k:'lapEnd'});
+ for(const p of pas||[]){const q=PX(p[1],p[2]);let b=null;
+  for(const a of R.P){if(R.parts[a.k]!==1)continue;const d=Math.hypot(a.x-q[0],a.y-q[1]);if(!b||d<b.d)b={d,s:a.s}}
+  if(b&&b.d<1500)ev.push({s:b.s,pre:1200,k:'pa',n:p[0],p:[p[1],p[2]]})}
+ return ev.sort((a,b)=>a.s-b.s);
+}
+function instr(m){
+ if(m.type==='turn')return m.ent?t('entTxt',{a:t(VACT[m.ic]||'goS'),i:rampName(m.entN||(NV?NV.entName:''))}):m.txt;
+ const s=t(m.side==='L'?'keepL':m.side==='R'?'keepR':'keepM');
+ if(m.type==='exit')return t('exitTxt',{s,x:rampName(m.x||NV&&NV.exitName||'')});
+ const j=m.jct?t('atJ',{j:LI===2?m.jct[1]:m.jct[0]}):'';
+ if(!m.road)return(LI===2?s+j:j+s).trim();
+ const r=roadName(m.road)+(m.dl?(LI===2?' ('+t(m.dl==='ccw'?'dirCcw':'dirCw').toLowerCase()+')':' '+t(m.dl==='ccw'?'dirCcw':'dirCw')):'');
+ return t(m.type==='stay'?'stayTxt':'forkTxt',{j,s,r});
+}
+const ICO={
+ L:'<path d="M40 60V38q0-9-6-15L22 11"/><path d="M19 25V8h17"/><path d="M40 38V9" opacity=".35"/>',
+ R:'<path d="M24 60V38q0-9 6-15l12-12"/><path d="M45 25V8H28"/><path d="M24 38V9" opacity=".35"/>',
+ M:'<path d="M32 60V11"/><path d="M20 23 32 11l12 12"/><path d="M32 42 15 16M32 42l17-26" opacity=".35"/>',
+ S:'<path d="M32 60V11"/><path d="M20 23 32 11l12 12"/>',
+ TL:'<path d="M46 60V36q0-10-10-10H16"/><path d="M27 15 16 26l11 11"/>',
+ TR:'<path d="M18 60V36q0-10 10-10h20"/><path d="M37 15l11 11-11 11"/>',
+ U:'<path d="M20 60V28a12 12 0 0 1 24 0v18"/><path d="M34 38l10 10 10-10"/>',
+ RB:'<circle cx="32" cy="28" r="12"/><path d="M32 60V40"/><path d="M40 20l9-9M42 11h7v7"/>',
+ flag:'<path d="M18 58V8"/><path d="M18 10h30l-6 9 6 9H18" fill="currentColor"/>'};
+const icoSvg=(k,rot)=>`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${k==='arrow'?`<path transform="rotate(${Math.round((rot||0)/5)*5} 32 32)" d="M32 6 50 55 32 44 14 55Z" fill="currentColor" stroke-width="3"/>`:ICO[k]}</svg>`;
+function say(txt,urgent){
+ if(!S.voice||!txt||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ try{const u=new SpeechSynthesisUtterance(LI===1?txt.replace(/JCT/g,'ジャンクション'):txt);u.lang=['zh-CN','ja-JP','en-US'][LI];u.rate=1.05;
+  if(urgent||(NV&&NV.sim))speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+
+/* surface streets: turn-by-turn from Valhalla on the FOSSGIS server (OSM data; their policy: show the attribution,
+   at most one request a second, light use only). Leg A runs to a point 60 m up the entrance ramp, with the ramp's
+   heading, so the route comes in from the side the ramp can be entered from; leg C starts on the exit ramp and
+   avoids tolls and expressways, so it doesn't send you back onto the Shuto for a second toll.
+   Inside Claude the fetch is refused: the page then falls back to the straight-line arrow. */
+const VAL='https://valhalla1.openstreetmap.de/route';
+let valLast=0,valQ=Promise.resolve();
+function valRoute(from,to){
+ const run=async()=>{const w=valLast+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));valLast=Date.now();
+  const q={locations:[from,to],costing:'auto',costing_options:{auto:{use_tolls:0,use_highways:0}},directions_options:{units:'kilometers',language:['zh-CN','ja-JP','en-US'][LI]}};
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{const r=await fetch(VAL+'?json='+encodeURIComponent(JSON.stringify(q)),{signal:ac.signal});const j=await r.json();if(!j.trip)throw new Error(j.error||'no route');return j.trip.legs[0]}
+  finally{clearTimeout(tm)}};
+ const p=valQ.then(run,run);valQ=p.then(()=>{},()=>{});return p;
+}
+function dec6(s){const o=[];let i=0,la=0,lo=0;
+ while(i<s.length){for(let k=0;k<2;k++){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([la/1e6,lo/1e6])}
+ return o}
+// Valhalla maneuver type -> icon; icon -> the plain verb used for the entrance turn
+const VICO={9:'R',10:'TR',11:'TR',12:'U',13:'U',14:'TL',15:'TL',16:'L',17:'S',18:'R',19:'L',20:'R',21:'L',22:'S',23:'R',24:'L',25:'S',26:'RB',27:'RB',37:'R',38:'L'};
+const VACT={R:'keepR',L:'keepL',TR:'tR',TL:'tL',S:'goS',U:'uT',RB:'goS',M:'keepM'};
+const noDot=s=>(s||'').replace(/[。．.]\s*$/,'');
+const lc1=s=>LI===2&&s?s[0].toLowerCase()+s.slice(1):s;
+// a surface leg in the same shape as the Shuto route (P, len, M) so matching and drawing are shared; kind 0 = to the entrance, 2 = home
+function buildSurf(leg,kind,q){
+ const P=[];let s=0;
+ for(const p of dec6(leg.shape)){const v=PX(p[0],p[1]);if(P.length){const a=P[P.length-1];s+=Math.hypot(v[0]-a.x,v[1]-a.y)}P.push({x:v[0],y:v[1],s,k:0})}
+ if(P.length<2)return null;
+ const L={P,len:s,M:[],roads:[],q,kind},at=i=>P[Math.min(Math.max(i|0,0),P.length-1)].s;
+ for(const m of leg.maneuvers){const ty=m.type,s0=at(m.begin_shape_index);
+  L.roads.push({s:s0,nm:(m.street_names||[]).find(n=>!/^[\d\s]+$/.test(n))||''});
+  if(ty<=3||ty===7||ty===8)continue;                                   // start, "becomes", "continue"
+  if(ty>=4&&ty<=6){if(kind===2)L.M.push({s:s0,type:'arr',ic:'flag'});continue}
+  L.M.push({s:s0,type:'turn',vt:ty,ic:VICO[ty]||'S',txt:noDot(m.instruction),va:noDot(m.verbal_transition_alert_instruction||m.instruction)});
+ }
+ for(const m of leg.maneuvers)if(m.highway&&at(m.begin_shape_index)<s-200)L.hw=true;
+ // the turn onto the entrance ramp is named after the entrance: the first "take the ramp" near the end, else the last turn
+ const verb=dA=>{const a=Math.abs(dA);return a<20?'S':a<45?(dA<0?'L':'R'):a<150?(dA<0?'TL':'TR'):'U'};
+ if(kind===0&&q.o&&q.o.foot&&L.hw){
+  // the map has no street way into this entrance (代々木入口 is reached through 代々木PA from the expressway):
+  // the route goes up another entrance first, so the turn in is that ramp, named after the nearest entrance
+  const i=leg.maneuvers.find(m=>m.highway).begin_shape_index,e=L.M.find(m=>m.s>=at(i)-1)||L.M[L.M.length-1];
+  if(e){const p=P[Math.min(i,P.length-1)],[la,lo]=UN(p.x,p.y);let b=null,bd=600;
+   for(const x of D.entries){const dd=dist(x.p,[la,lo]);if(dd<bd){bd=dd;b=x}}
+   e.ent=true;if(b)e.entN=b.n;e.ic=verb(adiff(brg(posAt(L,e.s),posAt(L,e.s+30)),brg(posAt(L,e.s-30),posAt(L,e.s))));L.M=L.M.filter(m=>m.s<=e.s)}
+ }else if(kind===0&&q.o&&q.o.foot){
+  // ends on the street at the ramp's foot: the turn in is from the street's direction to the ramp's
+  const R=NV.R;L.M.push({s,type:'turn',ent:true,ic:verb(adiff(brg(R.P[0],posAt(R,30)),brg(posAt(L,s-30),posAt(L,s))))});
+ }else if(kind===0){const near=L.M.filter(m=>m.s>=s-400);let e=near.find(m=>m.vt>=17&&m.vt<=21)||near[near.length-1]||null;
+  if(!e)L.M.push(e={s:Math.max(0,s-60),type:'turn',ic:'S'});
+  e.ent=true;L.M=L.M.filter(m=>m.s<=e.s);           // forks up the ramp belong to the Shuto guidance
+  // the verb from how sharply the route bends there (Valhalla says "ramp left" for a slight and a full left alike)
+  e.ic=verb(adiff(brg(posAt(L,e.s),posAt(L,e.s+30)),brg(posAt(L,e.s-30),posAt(L,e.s))))}
+ return L;
+}
+const ll6=p=>{const [la,lo]=UN(p.x,p.y);return{lat:+la.toFixed(6),lon:+lo.toFixed(6)}};
+// leg A's end: halfway up the entrance ramp (at most 60 m): near its top it gets taken for the expressway it joins
+// (代々木入口's ramp is 63 m long), and the route then goes up another entrance and along the expressway to it
+// If that still comes in along an expressway (a ramp lying right beside its expressway), the fallback ends on the street
+// at the ramp's foot (no expressway or ramp may be snapped to) and the page itself says where to turn in.
+function legA(from,foot){
+ const R=NV.R;let ramp=0;for(let k=0;k<R.edges.length&&E[R.edges[k]].link;k++)ramp=R.eS[k]+E[R.edges[k]].len;
+ const d=foot?0:Math.max(10,Math.min(60,ramp/2));
+ const to=foot?{...ll6(R.P[0]),search_filter:{exclude_ramp:true,max_road_class:'trunk'}}
+  :{...ll6(posAt(R,d)),heading:Math.round(brg(posAt(R,Math.max(0,d-15)),posAt(R,d+15))),heading_tolerance:45};
+ return reqLeg(0,from,to,{d,foot});
+}
+// leg C starts halfway down the exit ramp (at most 50 m before its foot), for the same reason
+function legC(){
+ const R=NV.R,n=R.len;let ramp=0;for(let k=R.edges.length-1;k>=0&&E[R.edges[k]].link;k--)ramp=n-R.eS[k];
+ const d=Math.max(10,Math.min(50,ramp/2));
+ return reqLeg(2,{...ll6(posAt(R,n-d)),heading:Math.round(brg(posAt(R,n-d-15),posAt(R,n-d+15))),heading_tolerance:45},{lat:NV.home[0],lon:NV.home[1]},{d});
+}
+function reqLeg(kind,from,to,o){
+ const v=NV,key=kind?'C':'A';v[key+'busy']=true;o=o||{};
+ return valRoute(from,to).then(leg=>{
+   if(NV!==v)return null;const L=buildSurf(leg,kind,{from,to,o});if(!L)throw new Error('empty');
+   // a route to the entrance that is on an expressway before its last stretch went up the wrong entrance: aim at the ramp's foot
+   if(kind===0&&L.hw&&!o.foot){v[key+'busy']=false;return legA(from,true)}
+   L.d=o.d||0;v[key]=L;v.surfErr=0;if(v.phase===kind){v.s=null;v.mi=0;v.off=0}drawNav();return L})
+  .catch(()=>{if(NV===v)v.surfErr=Date.now();return null})
+  .finally(()=>{if(NV===v)v[key+'busy']=false});
+}
+const fixLoc=(f,hd)=>({lat:+f.lat.toFixed(6),lon:+f.lon.toFixed(6),...(hd!=null?{heading:Math.round(hd),heading_tolerance:60}:{})});
+
+/* matching a fix to the route, or to any Shuto road when off it */
+function proj(x,y,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy||1;let f=((x-ax)*vx+(y-ay)*vy)/l2;f=f<0?0:f>1?1:f;return[f,Math.hypot(x-ax-vx*f,y-ay-vy*f)]}
+const okHd=(hd,ax,ay,bx,by)=>hd==null||(ax===bx&&ay===by)||Math.abs(adiff(brg({x:ax,y:ay},{x:bx,y:by}),hd))<=55;
+function routeMatch(R,x,y,hd,acc,lo,hi,back){
+ const thr=25+Math.min(acc||30,50);let b=null;
+ for(let i=segAt(R,lo);i<R.P.length-1;i++){const a=R.P[i],c=R.P[i+1];if(a.s>hi)break;
+  const [f,d]=proj(x,y,a.x,a.y,c.x,c.y);if(d>thr||!okHd(hd,a.x,a.y,c.x,c.y))continue;
+  const s=a.s+(c.s-a.s)*f,cost=d+(back!=null?(s<back?(back-s)*0.6:(s-back)*0.002):0);
+  if(!b||cost<b.c)b={c:cost,s,d}}
+ return b}
+function buildGrid(){GRID=new Map();
+ E.forEach((e,ei)=>{let a=PX(e.pts[0][0],e.pts[0][1]);
+  for(let i=1;i<e.pts.length;i++){const b=PX(e.pts[i][0],e.pts[i][1]),sg=[ei,a[0],a[1],b[0],b[1]];
+   for(let gx=Math.floor(Math.min(a[0],b[0])/400);gx<=Math.floor(Math.max(a[0],b[0])/400);gx++)
+    for(let gy=Math.floor(Math.min(a[1],b[1])/400);gy<=Math.floor(Math.max(a[1],b[1])/400);gy++){const key=gx+','+gy;let c=GRID.get(key);if(!c)GRID.set(key,c=[]);c.push(sg)}
+   a=b}})}
+function netMatch(x,y,hd,acc){
+ if(!GRID)buildGrid();const thr=25+Math.min(acc||30,50),gx=Math.floor(x/400),gy=Math.floor(y/400);let b=null;
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const g of GRID.get((gx+i)+','+(gy+j))||[]){
+  const [,d]=proj(x,y,g[1],g[2],g[3],g[4]);if(d>thr||!okHd(hd,g[1],g[2],g[3],g[4]))continue;if(!b||d<b.d)b={ei:g[0],d}}
+ return b}
+
+/* running the guidance */
+function navStart(sim){
+ if(!cur||!D)return;
+ const R=routeOfPlan(cur);if(!R)return;
+ if(NV)navEnd();
+ NV={R,sim:null,mult:8,phase:0,s:null,sShow:0,v:0,tFix:0,gps:null,hd:null,rot:null,car:null,follow:true,off:0,p0:0,p0s:null,mi:0,
+  ent:cur.en.e.p,entName:cur.en.e.n,exitName:cur.ex.x.n,exitP:cur.ex.x.p,home:cur.H,homeName:cur.home,back:cur.bk,pas:cur.pas,
+  info:infoEvents(R,cur.pas,false),paDone:new Set(),watch:null,raf:0,last:0,remAt:-1e9,shown:{},A:null,C:null};
+ setPick(false);
+ document.body.classList.add('navon');$('nav').hidden=false;$('nvCenter').hidden=true;
+ view.w=1600;
+ navLabels();drawNav();
+ // street route to the entrance: from the first fix (or the start point if none comes), then the way home
+ const v=NV;
+ if(sim){NV.Atried=true;NV.Ap=legA({lat:cur.H[0],lon:cur.H[1]})}
+ else setTimeout(()=>{if(NV===v&&!v.Atried){v.Atried=true;legA({lat:v.home[0],lon:v.home[1]})}},6000);
+ legC();
+ if(sim)simStart();
+ else{
+  try{NV.watch=navigator.geolocation.watchPosition(
+   p=>navFix({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,hd:p.coords.heading,spd:p.coords.speed}),
+   e=>{if(NV&&e.code!==3)NV.err=e.code===1?'navDenied':'navUnavail'},
+   {enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){NV.err='navUnavail'}
+  compass(true);
+ }
+ wake();
+ say(t('sayGo',{i:rampName(NV.entName)}),true);      // also unlocks speech on phones: this runs inside the tap
+ NV.raf=requestAnimationFrame(navFrame);
+}
+function navEnd(){
+ if(!NV)return;const v=NV;NV=null;
+ if(v.watch!=null)try{navigator.geolocation.clearWatch(v.watch)}catch(e){}
+ if(v.sim)clearInterval(v.sim.tm);
+ cancelAnimationFrame(v.raf);compass(false);
+ try{v.wl&&v.wl.release()}catch(e){}
+ try{speechSynthesis.cancel()}catch(e){}
+ document.body.classList.remove('navon');$('nav').hidden=true;gCar.innerHTML='';
+ drawRoute();fit();
+}
+async function wake(){try{if(NV&&navigator.wakeLock&&document.visibilityState==='visible')NV.wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(NV&&document.visibilityState==='visible')wake()});
+function onOri(e){if(!NV)return;let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;
+ if(h!=null&&!isNaN(h))NV.compass=(h+(screen.orientation&&screen.orientation.angle||0)+360)%360}
+function compass(on){
+ if(!on){removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);return}
+ const add=()=>{addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri)};
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')add()}).catch(()=>{});else add()}catch(e){}
+}
+function navFix(f){
+ if(!NV)return;const now=Date.now(),R=NV.R;NV.err=null;
+ if(!(f.acc<=150)){NV.weak=true;return}                 // cell or Wi-Fi guesses (tunnels) jump around: wait for GPS
+ const [x,y]=PX(f.lat,f.lon),pv=NV.gps;let spd=f.spd,hd=f.hd;
+ const dd=pv?Math.hypot(x-pv.x,y-pv.y):0,dt=pv?(now-pv.t)/1000:0;
+ if(pv&&dd<2&&NV.v>6&&dt>0.8&&NV.phase===1&&!NV.sim)return;   // a stale repeat of the last fix while moving
+ if(spd==null||isNaN(spd))spd=pv&&dt>0?dd/dt:0;
+ if((hd==null||isNaN(hd))&&pv&&dd>8)hd=brg(pv,{x,y});
+ if(hd==null||isNaN(hd)||spd<2)hd=null;
+ NV.gps={x,y,t:now,acc:f.acc,hd,spd};NV.weak=f.acc>50;
+ if(NV.phase===0&&!NV.Atried){NV.Atried=true;legA(fixLoc(f,hd))}
+ const gap=(now-NV.tFix)/1000;
+ if(NV.phase===2){
+  const C=NV.C,q=PX(NV.home[0],NV.home[1]);
+  if(C){const m=matchLeg(C,x,y,hd,f.acc,gap);if(m)take(m,now,spd);else offSurf(f,hd)}
+  // with a street route: its end (it may circle the block first for one-way streets); without: 150 m from home
+  const dh=Math.hypot(q[0]-x,q[1]-y);
+  if(!NV.arrived&&(C&&NV.s!=null?NV.s>=C.len-40||dh<40:dh<150)){NV.arrived=true;say(t('sayArrive'),true)}
+  return}
+ let m=null;
+ if(NV.phase===0){
+  // on the street route until its last stretch, where it runs onto the ramp: from there the Shuto route takes over
+  const A=NV.A,mA=A?matchLeg(A,x,y,hd,f.acc,gap):null;
+  if(mA&&mA.s<A.len-120){take(mA,now,spd);return}
+  m=routeMatch(R,x,y,hd,f.acc,0,Math.min(800,R.len),null);
+  if(!m&&!mA){   // started while already on the route: take it after a few fixes at expressway speed
+   const w=routeMatch(R,x,y,hd,f.acc,0,R.len,null);
+   if(w&&spd>12&&(NV.p0s==null||Math.abs(w.s-NV.p0s)<1500)){NV.p0++;NV.p0s=w.s}else{NV.p0=0;NV.p0s=null}
+   if(NV.p0>=3)m=w}
+  if(!m&&mA){take(mA,now,spd);if(mA.s>=A.len-25)toShuto(A.d||0,now,spd);return}
+  if(!m){if(A)offSurf(f,hd);return}
+ }else{
+  m=routeMatch(R,x,y,hd,f.acc,NV.s-250,NV.s+400+Math.min(gap,1800)*Math.max(30,NV.v*1.5),NV.s-30);
+  if(!m&&(NV.off>=6||NV.left))m=routeMatch(R,x,y,hd,f.acc,0,R.len,NV.s);
+ }
+ if(m){
+  if(NV.phase===0){toShuto(m.s,now,spd);return}
+  NV.left=false;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;
+  if(NV.s>=R.len-40)navHome();
+  return}
+ NV.off++;
+ if(NV.off>=3&&!NV.left){
+  const h=netMatch(x,y,hd,f.acc);
+  if(h){NV.offN=NV.offE===h.ei?NV.offN+1:1;NV.offE=h.ei;if(NV.offN>=2)reroute(h.ei,x,y,hd,f.acc)}
+  else if(NV.off>=8){if(NV.s>R.len-2500)navHome();else{NV.left=true;say(t('sayLeft'),true)}}
+ }
+}
+// following a street leg: near the last position, or anywhere on it before the first match
+function matchLeg(L,x,y,hd,acc,gap){
+ return NV.s==null?routeMatch(L,x,y,hd,acc,0,L.len,null):routeMatch(L,x,y,hd,acc,NV.s-150,NV.s+250+Math.min(gap,600)*Math.max(20,NV.v*1.5),NV.s-20)}
+function take(m,now,spd){if(NV.s==null)NV.sShow=m.s;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0}
+function toShuto(s,now,spd){
+ NV.phase=1;NV.s=s;NV.sShow=s;NV.mi=0;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;NV.left=false;say(t('sayOn'))}
+// off the street route: ask for a new one from here (at most every 12 s)
+function offSurf(f,hd){
+ NV.off++;const kind=NV.phase,key=kind?'C':'A',L=NV[key];
+ if(NV.off<3||!L||NV[key+'busy']||Date.now()-(NV.rrAt||0)<12000)return;
+ // already up on the Shuto (another entrance than planned): no street route; the Shuto route picks it up
+ if(kind===0){const [x,y]=PX(f.lat,f.lon);if(netMatch(x,y,hd,f.acc))return}
+ NV.rrAt=Date.now();const v=NV;
+ reqLeg(kind,fixLoc(f,hd),L.q.to,L.q.o).then(n=>{if(n&&NV===v){v.rerouted=Date.now();say(t('sayReroute'),true)}});
+}
+function navHome(){
+ if(!NV||NV.phase===2)return;NV.phase=2;NV.left=false;NV.s=null;NV.sShow=0;NV.mi=0;NV.off=0;
+ if(!NV.C&&!NV.Cbusy)legC();
+ const q=PX(NV.home[0],NV.home[1]),c=NV.gps||R0(NV.R);
+ say(t(NV.C?'sayOffR':'sayOff',{h:NV.homeName,d:spokenD(NV.C?NV.C.len:Math.hypot(q[0]-c.x,q[1]-c.y))}),true);
+}
+const R0=R=>R.P[R.P.length-1];
+// back onto the route from another Shuto road: shortest way to any part of the route still ahead
+function reroute(ei,x,y,hd,acc){
+ const R=NV.R,sNow=NV.s??0,e=E[ei],last=E[R.edges[R.edges.length-1]].t;
+ const tg=new Set();R.edges.forEach((r,k)=>{if(R.eS[k]>=sNow-100)tg.add(E[r].f)});tg.add(last);
+ let path=[];
+ if(!tg.has(e.t)){const r=dijkstra(e.t,tg,40000);if(r.hit<0)return false;path=back(r.pe,e.t,r.hit)}
+ const node=path.length?E[path[path.length-1]].t:e.t;
+ const k=R.edges.findIndex((r,i)=>R.eS[i]>=sNow-100&&E[r].f===node);
+ if(k<0&&node!==last)return false;
+ const pre=k<0?2:R.parts[k],tail=k<0?[]:R.edges.slice(k),tp=k<0?[]:R.parts.slice(k);
+ const R2=buildRoute([ei,...path,...tail],[pre,...path.map(()=>pre),...tp],pre===1?R.lapOff+Math.max(0,Math.min(sNow,R.sB)-R.sA):0);
+ if(!R2)return false;
+ const m=routeMatch(R2,x,y,hd,acc,0,1500,null);
+ NV.R=R2;NV.s=m?m.s:0;NV.sShow=NV.s;NV.tFix=Date.now();NV.mi=0;NV.off=0;NV.offE=null;NV.left=false;
+ NV.info=infoEvents(R2,NV.pas,pre!==0).filter(ev=>!(ev.k==='pa'&&NV.paDone.has(ev.n)));
+ NV.rerouted=Date.now();say(t('sayReroute'),true);drawNav();return true;
+}
+function navFrame(ts){
+ if(!NV)return;NV.raf=requestAnimationFrame(navFrame);
+ if(ts-NV.last<66)return;NV.last=ts;
+ navTick();
+}
+function navTick(){
+ const R=NV.R,now=Date.now(),g=NV.gps;let x,y,hd=null;
+ NV.dr=false;
+ // entrances that dive straight underground (山手トンネル at 中野長者橋, 初台南…): the last fix is at the ramp
+ // and then nothing, so take a fix moving at the ramp followed by silence as having gone in
+ if(NV.phase===0&&g&&g.spd>2&&now-g.t>4000){const a=R.P[0];
+  if(Math.hypot(g.x-a.x,g.y-a.y)<200){toShuto(0,g.t,g.spd);NV.v=Math.max(g.spd,11*(NV.sim?NV.mult:1))}}
+ const L=legR();
+ if(L&&!NV.left&&NV.s!=null){
+  // between fixes, and through tunnels with no fix at all, carry on along the route at the last speed
+  const gap=(now-NV.tFix)/1000;NV.dr=gap>3&&NV.off<3&&NV.v>3;
+  const tg=Math.min(L.len,NV.s+NV.v*Math.min(gap,NV.dr?(NV.phase===1?1800:60):2));
+  NV.sShow=Math.abs(tg-NV.sShow)>400?tg:NV.sShow+(tg-NV.sShow)*0.35;
+  const p=posAt(L,NV.sShow);x=p.x;y=p.y;hd=brg(posAt(L,NV.sShow-20),posAt(L,NV.sShow+60));
+ }else if(g){x=g.x;y=g.y;hd=g.hd!=null?g.hd:NV.compass!=null?NV.compass:null}
+ else{const p=(NV.A||R).P[0];x=p.x;y=p.y}
+ NV.car=[x,y];NV.hd=hd;
+ if(hd!=null)NV.rot=NV.rot==null?hd:(NV.rot+adiff(hd,NV.rot)*0.3+360)%360;
+ if(NV.follow){const [W,Hh]=size(),vh=view.w*Hh/W;view.x=x-view.w/2;view.y=y-vh*(navRot()?0.64:0.5)}
+ drawCar();navRem();place();navBanner();navSpeak();
+}
+const legR=()=>NV.phase===1?NV.R:NV.phase===0?NV.A:NV.C;
+function drawCar(){
+ const kind=(NV.hd!=null?'a':'d')+(NV.dr?'g':'b');
+ if(NV.carK===kind)return;NV.carK=kind;
+ const col=NV.dr?'#7d8a83':'#1a73e8';
+ gCar.innerHTML=kind[0]==='a'?`<path d="M0 -15 L11 12 L0 6 L-11 12 Z" fill="${col}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`:`<circle r="9" fill="${col}" stroke="#fff" stroke-width="3"/>`;
+}
+function drawNav(){
+ if(!NV||!gRoute)return;
+ gRoute.innerHTML='';gMark.innerHTML='';NV.carK=null;
+ const R=NV.R,ln={fill:'none','stroke-width':7,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'};
+ const legs=[NV.A,R,NV.C].filter(Boolean);
+ // the whole drive in grey (street legs thinner), what is still ahead in orange on top
+ for(const X of legs)mk('path',{...ln,'stroke-width':X===R?7:5,d:X.P.map((a,i)=>(i?'L':'M')+a.x.toFixed(1)+' '+a.y.toFixed(1)).join(''),stroke:'var(--loop)','stroke-opacity':.5},gRoute);
+ NV.gRem=mk('path',{...ln,stroke:'var(--acc)'},gRoute);
+ NV.gLine=mk('path',{fill:'none',stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'3 8','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
+ NV.remAt=-1e9;
+ for(const X of legs)for(const m of X.M){if(m.type==='arr')continue;const q=posAt(X,m.s),g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('circle',{r:X===R?6:5,fill:'#fff',stroke:X===R?'var(--sign)':'var(--acc)','stroke-width':3},g)}
+ $('nvAttr').hidden=!(NV.A||NV.C);
+ for(const ev of NV.info)if(ev.k==='pa')marker(ev.p,paName(ev.n),'pa');
+ marker(NV.ent,rampName(NV.entName),'in');marker(NV.exitP,rampName(NV.exitName),'out');marker(NV.home,NV.homeName,'home');
+ place();
+}
+function navRem(){
+ const L=legR(),on=L&&NV.s!=null&&!NV.left,s=on?NV.sShow:0,key=NV.phase+'|'+(L&&L.len)+'|'+!!NV.C+'|'+!!NV.A;
+ if(Math.abs(s-NV.remAt)>15||NV.remK!==key){NV.remAt=s;NV.remK=key;
+  // what is left: the rest of this leg, then the legs after it
+  const seq=NV.phase===0?[[NV.A,s],[NV.R,0],[NV.C,0]]:NV.phase===1?[[NV.R,NV.left?0:s],[NV.C,0]]:[[NV.C,s]];
+  let d='';
+  for(const [X,s0] of seq){if(!X||s0>=X.len-1)continue;const i=segAt(X,s0),p=posAt(X,s0);d+='M'+p.x.toFixed(1)+' '+p.y.toFixed(1);
+   for(let j=i+1;j<X.P.length;j++)d+='L'+X.P[j].x.toFixed(1)+' '+X.P[j].y.toFixed(1)}
+  NV.gRem.setAttribute('d',d)}
+ // the straight line to the target only while there is no street route to follow
+ const tg=NV.left?NV.home:on?null:NV.phase===0?NV.ent:NV.phase===2?NV.home:null;
+ NV.gLine.setAttribute('d',tg&&NV.car?`M${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)}L${PX(tg[0],tg[1]).map(v=>v.toFixed(1)).join(' ')}`:'');
+}
+function curRoad(){const R=NV.R,e=E[R.edges[R.P[segAt(R,NV.sShow)].k]];return e.link||!e.nm?t('ramp'):roadName(rawRoad(e.nm))}
+function setT(id,v){if(NV.shown[id]!==v){NV.shown[id]=v;$(id).textContent=v}}
+function setH(id,v){if(NV.shown[id]!==v){NV.shown[id]=v;$(id).innerHTML=v}}
+function navBanner(){
+ const R=NV.R,s=NV.sShow,c=NV.car,L=legR(),on=L&&NV.s!=null&&!NV.left,surf=NV.phase!==1;let ico,d='',main='',next='',gm='';
+ const gmA=(u,k)=>`<a class="nvgm" href="${esc(u)}" target="_blank" rel="noopener">${esc(t(k))}</a>`;
+ if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,'gmHome');
+ if(NV.arrived){ico=icoSvg('flag');main=t('arrived');gm=''}
+ else if(on){
+  while(NV.mi<L.M.length&&L.M[NV.mi].s<s-15)NV.mi++;
+  const m=L.M[NV.mi];
+  if(m&&m.type!=='arr'){ico=icoSvg(m.ic||m.side);d=fmtD(m.s-s);main=capF(instr(m));const m2=L.M[NV.mi+1];
+   if(m2&&m2.type!=='arr'&&m2.s-m.s<(surf?500:3000))next=t('thenTxt',{d:fmtD(m2.s-m.s),i:instr(m2)})}
+  else if(NV.phase===1){ico=icoSvg('S');d=fmtD(R.len-s);const e=E[R.edges[R.P[segAt(R,s)].k]];main=e.link?t('rampTo',{x:rampName(NV.exitName)}):t('follow',{r:curRoad()})}
+  else if(NV.phase===2){ico=icoSvg('flag');d=NV.arrived?'':fmtD(L.len-s);main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName})}
+  else{ico=icoSvg('S');d=fmtD(L.len-s);main=L.M.some(m=>m.entN)?t('onShuto'):t('toEnt',{i:rampName(NV.entName)})}
+ }else{
+  const tg=NV.phase===0?NV.ent:NV.home,q=PX(tg[0],tg[1]);
+  const dd=c?Math.hypot(q[0]-c[0],q[1]-c[1]):0,b=c?brg({x:c[0],y:c[1]},{x:q[0],y:q[1]}):0;
+  ico=NV.arrived?icoSvg('flag'):icoSvg('arrow',b-navRot());d=NV.arrived?'':fmtD(dd);
+  // no street route yet (still asking, refused inside Claude, offline) or not on it yet
+  const why=NV[(NV.phase?'C':'A')+'busy']?t('routing'):!L&&NV.surfErr?t('surfFail'):'';
+  if(NV.phase===0){main=t('toEnt',{i:rampName(NV.entName)});next=why||(L?t('toRoute'):t('toEntSub'))}
+  else if(NV.left&&NV.phase===1){main=t('leftShuto');next=t('leftSub')}
+  else{main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName});next=NV.arrived?'':why||(L?t('toRoute'):t('homeSub'))}
+ }
+ setH('nvIco',ico);setT('nvD',d);setT('nvI',main);setT('nvNext',next);setH('nvGm',gm);
+ // bottom: where you are, lap progress, what is left
+ const street=()=>{let n='';for(const r of L.roads){if(r.s>s+5)break;if(r.nm)n=r.nm}return n};
+ setT('nvRoad',NV.left?t('leftShuto'):NV.phase===1?curRoad():(on&&street())||t(NV.phase?'ph2':'ph0'));
+ const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
+ $('nvBarW').hidden=!lap;let lt='';
+ if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t('lapProg',{a:km(dn),b:km(tot)})}
+ let rk,rm;
+ if(NV.phase===0){const q=PX(NV.ent[0],NV.ent[1]),a=on?L.len-s:c?Math.hypot(q[0]-c[0],q[1]-c[1])*DETOUR:0;rk=a+R.len+cl;rm=a/SURF+R.len/EXP+cl/SURF}
+ else if(NV.phase===1){rk=R.len-s+cl;rm=(R.len-s)/EXP+cl/SURF}
+ else{const a=on?L.len-s:c?Math.hypot(hq[0]-c[0],hq[1]-c[1])*DETOUR:0;rk=a;rm=a/SURF}
+ setT('nvRem',(lt?lt+' · ':'')+(NV.arrived?'':t('remain',{k:km(rk),m:Math.max(1,Math.round(rm/60))})));
+ let bd='',warn=false;
+ if(NV.sim)bd=t('simB',{n:NV.mult})+(NV.dr?' · '+t('tunnel'):'');
+ else if(NV.err){bd=t(NV.err);warn=true}
+ else if(!g0())bd=t('waitGps');
+ else if(NV.rerouted&&Date.now()-NV.rerouted<5000)bd=t('rerouted');
+ else if(NV.dr)bd=t('tunnel');
+ else if(NV.off>=3&&!NV.left&&legR()){bd=t('offRoute');warn=true}
+ else if(NV.weak)bd=t('weak');
+ const B=$('nvBadge');B.hidden=!bd;setT('nvBadge',bd);B.classList.toggle('warn',warn);
+}
+const g0=()=>NV.gps||NV.dr;
+function navSpeak(){
+ const L=legR();if(NV.left||NV.arrived||!L||NV.s==null)return;
+ const s=NV.sShow,v=Math.max(NV.phase===1?8:3,NV.v/(NV.sim?NV.mult:1)),m=L.M[NV.mi],surf=NV.phase!==1;
+ // expressway: about 2 km, 600 m and 150 m before; streets: about 800 m, 250 m and 50 m before
+ if(m&&m.type!=='arr'){const d=m.s-s,near=surf?Math.max(50,v*5):Math.max(150,v*8),mid=surf?Math.max(250,v*18):Math.max(600,v*30),
+   lv=d<=near?2:d<=mid?1:d<=(surf?800:2000)&&d>mid+(surf?200:400)?0:-1;
+  if(lv>=0&&!(((m.said||0)>>lv)&1)){m.said=(1<<(lv+1))-1;const m2=L.M[NV.mi+1];
+   // street turns use Valhalla's own wording (short form), the Shuto ones ours
+   const say1=x=>x.type==='turn'&&!x.ent?lc1(x.va):lc1(instr(x));
+   let txt=surf?(lv===2?t('sayNowS',{i:say1(m)}):t('sayInS',{d:spokenD(d),i:say1(m)})):(lv===2?t('sayNow',{i:instr(m)}):t('sayIn',{d:spokenD(d),i:instr(m)}));
+   if(m2&&m2.type!=='arr'&&m2.s-m.s<(surf?150:600))txt+=surf?t('sayThenS',{i:say1(m2)}):t('sayThen',{i:instr(m2)});
+   say(txt,lv===2)}}
+ if(NV.phase!==1)return;
+ for(const ev of NV.info){if(ev.done||s<ev.s-ev.pre)continue;ev.done=true;if(s>ev.s+300)continue;
+  if(ev.k==='pa'){NV.paDone.add(ev.n);say(t('sayPa',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
+  else say(t(ev.k==='lapStart'?'sayLap':'sayLapDone',{l:loopName(S.loop)}))}
+}
+function navLabels(){
+ $('nvCenter').textContent=t('recenter');$('nvEnd').textContent=t('endNav');
+ $('nvAttr').innerHTML=`${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a>`;
+ const v=$('nvVoice'),lb=t(S.voice?'voiceOn':'voiceOff');v.setAttribute('aria-pressed',S.voice);v.setAttribute('aria-label',lb);v.title=lb;
+ v.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.voice?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+ if(NV)NV.shown={};
+}
+// street directions come in the language they were asked in: ask again for the legs still ahead
+function navRelang(){for(const [k,key] of [[0,'A'],[2,'C']]){const L=NV[key];if(L&&!NV[key+'busy']&&NV.phase<=k)reqLeg(k,L.q.from,L.q.to,L.q.o)}}
+function navFollow(v){if(!NV)return;NV.follow=v;$('nvCenter').hidden=v}
+$('nvVoice').onclick=()=>{S.voice=!S.voice;save();if(!S.voice)try{speechSynthesis.cancel()}catch(e){}navLabels()};
+$('nvEnd').onclick=()=>navEnd();
+$('nvCenter').onclick=()=>navFollow(true);
+$('nvBadge').onclick=()=>{if(NV&&NV.sim)NV.mult=NV.mult>=16?2:NV.mult*2};
+// "Simulate": drives the plan with made-up fixes (none inside tunnels, as on the real road)
+async function simStart(){
+ const v=NV;NV.sim={st:-1,d:0,acc:1,h2:0,tm:0};
+ // drive the street route to the entrance when it comes (it is refused inside Claude: then a straight 300 m run-in)
+ if(NV.Ap)await Promise.race([NV.Ap,new Promise(r=>setTimeout(r,8000))]);
+ if(NV!==v)return;
+ const R=NV.R,a=R.P[0],h=PX(NV.home[0],NV.home[1]);
+ let ux=a.x-h[0],uy=a.y-h[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
+ Object.assign(NV.sim,NV.A?{st:0,d:0}:{st:-1,d:-Math.min(300,L),ux,uy});
+ NV.sim.tm=setInterval(simStep,250);
+}
+function simStep(){
+ if(!NV||!NV.sim)return;const sm=NV.sim,R=NV.R,dt=0.25*NV.mult;let x,y,hd,v,tun=false;
+ const along=(X,spd)=>{v=spd;sm.d=Math.min(X.len,sm.d+v*dt);const p=posAt(X,sm.d);x=p.x;y=p.y;hd=brg(posAt(X,sm.d-8),posAt(X,sm.d+8));return p};
+ if(sm.st===-1){v=8.3;sm.d=Math.min(0,sm.d+v*dt);x=R.P[0].x+sm.ux*sm.d;y=R.P[0].y+sm.uy*sm.d;hd=brg({x:0,y:0},{x:sm.ux,y:sm.uy});if(sm.d>=0)sm.st=1}
+ else if(sm.st===0){along(NV.A,8.3);if(sm.d>=NV.A.len){sm.st=1;sm.d=NV.A.d||0}}                // leg A ends d m up the ramp
+ else if(sm.st===1){const p=along(R,16.7);tun=E[R.edges[R.P[p.i].k]].tun>=0.5;if(sm.d>=R.len){sm.st=2;sm.d=NV.C?NV.C.d||0:0}}   // leg C starts d m before the ramp's foot
+ else if(NV.C){along(NV.C,8.3);if(sm.d>=NV.C.len){clearInterval(sm.tm);v=0}}
+ else{const z=R0(R),h=PX(NV.home[0],NV.home[1]),L=Math.hypot(h[0]-z.x,h[1]-z.y)||1;v=8.3;sm.h2+=v*dt;const f=Math.min(1,sm.h2/L);
+  x=z.x+(h[0]-z.x)*f;y=z.y+(h[1]-z.y)*f;hd=brg(z,{x:h[0],y:h[1]});if(f>=1){clearInterval(sm.tm);v=0}}
+ sm.acc+=dt;if(sm.acc<1||tun)return;sm.acc=0;     // one fix per simulated second
+ const n=()=>(Math.random()+Math.random()-1)*5,[la,lo]=UN(x+n(),y+n());
+ navFix({lat:la,lon:lo,acc:8,hd:v?hd:null,spd:v*NV.mult});
+}
+
+/* ---------- place search ---------- */
+const SIMP={'叶':'葉','东':'東','站':'','桥':'橋','泽':'沢','场':'場','园':'園','岛':'島','滨':'浜','涩':'渋','两':'両','户':'戸','乐':'楽','银':'銀','门':'門','关':'関','黑':'黒','龙':'竜','图':'図','广':'広','驹':'駒','马':'馬','鸟':'鳥','长':'長','见':'見','观':'観','际':'際','阳':'陽','电':'電','车':'車','轮':'輪','进':'進','乡':'郷','丰':'豊','饭':'飯','馆':'館','锦':'錦','丝':'糸','练':'練','绿':'緑','纪':'紀','经':'経','结':'結','线':'線','铁':'鉄'};
+function norm(q){return q.trim().toLowerCase().replace(/駅|站$|station$|sta\.?$/g,'').trim()}
+function search(q){
+ q=norm(q);if(!q)return[];
+ const alt=[...q].map(c=>SIMP[c]??c).join('');
+ const sc=s=>{const k=s.key;let v=k.startsWith(q)||s.n===alt?3:k.includes(q)||k.includes(alt)?1:0;if(s.n===q||s.n===alt||s.zh.split('|').includes(q)||s.en.toLowerCase().split('|').includes(q))v=5;return v};
+ return ST.map(s=>[sc(s),s]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]||a[1].n.length-b[1].n.length).slice(0,8).map(a=>a[1]);
+}
+// Coordinates in any common form -> [lat,lon]; a T key when it looks like coordinates but can't be used; null otherwise.
+// Handles full-width digits and Chinese commas, lon/lat order, degrees-minutes-seconds and Google Maps links.
+function parseLL(raw){
+ let s=raw.normalize('NFKC');
+ try{s=decodeURIComponent(s.replace(/\+/g,' '))}catch(e){}
+ s=s.replace(/[、，]/g,',').replace(/。/g,'.').replace(/[″“”]/g,'"').replace(/[′‘’]/g,"'");
+ const ok=(a,b)=>a>=34.8&&a<=36.5&&b>=138.8&&b<=141,two=(a,b)=>ok(a,b)?[a,b]:ok(b,a)?[b,a]:null;
+ // a Google place link: the !3d!4d pin is the place itself, @ is only the map centre
+ let m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);if(m){const r=two(+m[1],+m[2]);if(r)return r}
+ // 35°40'52.3"N 139°46'01.6"E, 35.6812°N 139.7671°E, 北緯35度40分52秒
+ const dms=[...s.matchAll(/([NSEW北南東东西])?[緯纬経经度\s]*(\d{1,3}(?:\.\d+)?)\s*[°度]\s*(?:(\d{1,2}(?:\.\d+)?)\s*['分]\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*(?:"|''|秒)\s*)?([NSEW北南東东西])?/gi)];
+ if(dms.length>=2){const v=dms.slice(0,2).map(x=>{const d=+x[2]+(+x[3]||0)/60+(+x[4]||0)/3600;return/[SW南西]/i.test((x[1]||'')+(x[5]||''))?-d:d});
+  const r=two(v[0],v[1]);if(r)return r}
+ // any two decimal numbers next to each other: "35.68, 139.77", "N35.68 E139.77", /search/35.68,139.77, @35.68,139.77,17z
+ const n=[...s.matchAll(/-?\d{1,3}\.\d+/g)].map(x=>+x[0]);
+ for(let i=0;i+1<n.length;i++){const r=two(n[i],n[i+1]);if(r)return r}
+ if(/(goo\.gl|g\.co)\//i.test(s))return'coordShort';
+ if(n.length>=2||dms.length>=2)return'coordFar';
+ return null;
+}
+const nearSt=(p,r)=>{let b=null,bd=r;for(const s of ST){const d=dist(s.p,p);if(d<bd){bd=d;b=s.n}}return b};
+let sugI=-1,sugL=[];
+function showSug(e){
+ const s=$('q').value,c=parseLL(s);
+ // pasted coordinates or a map link: use them straight away
+ if(Array.isArray(c)&&e&&e.inputType==='insertFromPaste'){setCoord(c);return}
+ sugL=Array.isArray(c)?[{coord:true,p:c}]:c?[{hint:c}]:search(s);
+ if(!sugL.length&&s.trim())sugL=[{hint:'noMatch'}];
+ sugI=sugL.length&&!sugL[0].hint?0:-1;
+ $('sug').innerHTML=sugL.map((x,i)=>{
+  if(x.hint)return`<li class="hint" role="option" aria-disabled="true" data-i="${i}">${esc(t(x.hint))}</li>`;
+  if(x.coord){const ns=nearSt(x.p,500);return`<li role="option" data-i="${i}" aria-selected="${i===sugI}"><span>${esc(t('coordUse'))}${ns?' · '+esc(t('near',{s:stName(stOf(ns))})):''}</span><small>${x.p.map(v=>v.toFixed(5)).join(', ')}</small></li>`}
+  const main=stName(x),others=[x.n,x.zh.split('|')[0],x.en.split('|')[0]].filter((v,j,a)=>v&&v!==main&&a.indexOf(v)===j);
+  return`<li role="option" data-i="${i}" aria-selected="${i===sugI}"><span>${esc(main)}</span><small>${esc(others.join(' · '))}</small></li>`}).join('');
+}
+function choose(i){const x=sugL[i];if(!x||x.hint)return;
+ if(x.coord){setCoord(x.p);return}
+ setPlace({src:'st',st:x.n,lat:x.p[0],lon:x.p[1]});$('q').value='';$('sug').innerHTML='';$('q').blur()}
+// coordinates pasted while the Google Maps steps are open are the viewer's own position
+function setCoord(p){const la=+p[0].toFixed(6),lo=+p[1].toFixed(6);
+ setPlace(helpKey?{src:'gps',lat:la,lon:lo,at:Date.now()}:{src:'coord',near:nearSt(p,500),lat:la,lon:lo});
+ if(S.place.src==='gps')toast(t('locOk'));$('q').value='';$('sug').innerHTML='';sugL=[];$('q').blur()}
+$('q').addEventListener('input',showSug);
+// phone keyboards' "search/go" key submits the form even when it sends no Enter keydown
+$('qf').addEventListener('submit',e=>{e.preventDefault();if(!sugL.length)showSug();choose(sugI<0?0:sugI)});
+$('q').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!sugL.length)return;sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugL.length)%sugL.length;$('sug').querySelectorAll('li').forEach((li,i)=>li.setAttribute('aria-selected',i===sugI))}
+ else if(e.key==='Enter'){e.preventDefault();choose(sugI<0?0:sugI)}else if(e.key==='Escape')$('sug').innerHTML=''});
+$('sug').addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();choose(+li.dataset.i)}});
+$('q').addEventListener('blur',()=>setTimeout(()=>$('sug').innerHTML='',150));
+function setPlace(p){S.place=p;S.ent=null;S.ext=null;clearMsg();syncPlace();save();render();fit()}
+function syncPlace(){
+ const p=S.place;$('placeName').textContent=placeLabel(p);
+ let sub=p?p.lat.toFixed(4)+', '+p.lon.toFixed(4):'';
+ if(p&&p.src==='gps'){if(p.acc)sub+=' · '+t('acc',{m:p.acc});if(p.stale)sub+=' '+t('old')}
+ $('placeLL').textContent=sub;
+ $('chips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',!!(p&&p.src==='st'&&p.st===b.dataset.ja)));
+ syncLoc();
+}
+
+/* ---------- controls ---------- */
+function miniPath(k){
+ const L=LOOPS[k+'_ccw']||LOOPS[k+'_cw'];if(!L)return'';
+ const pts=[];for(const ei of L.e)for(const p of E[ei].pts)pts.push(PX(p[0],p[1]));
+ let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const [x,y] of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const s=Math.min(116/(x1-x0||1),46/(y1-y0||1)),ox=(120-(x1-x0)*s)/2,oy=(50-(y1-y0)*s)/2;
+ const step=Math.max(1,Math.floor(pts.length/240));
+ return pts.filter((p,i)=>i%step===0).map(([x,y],i)=>(i?'L':'M')+((x-x0)*s+ox).toFixed(1)+' '+((y-y0)*s+oy).toFixed(1)).join('')+'Z';
+}
+function cardsHtml(keys){
+ return keys.map(k=>{const L=LOOPS&&(LOOPS[k+'_ccw']||LOOPS[k+'_cw']);const len=L?Math.round(L.len/1000):'';
+  return`<button class="card" data-v="${k}" aria-pressed="${S.loop===k}"><svg viewBox="0 0 120 50" aria-hidden="true">${L?`<path d="${miniPath(k)}"/>`:''}</svg><b>${esc(loopName(k))}</b><small>${esc(RT[k].s[LI]+(len?t('lenAbout',{k:len}):''))}</small></button>`}).join('');
+}
+function buildCards(){
+ $('ringCards').innerHTML=cardsHtml(['C1','C2']);$('courseCards').innerHTML=cardsHtml(['RB','WY','YB']);
+ document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{S.loop=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
+}
+$('dirs').querySelectorAll('.dir').forEach(b=>b.onclick=()=>{S.dir=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
+$('veh').onchange=e=>{S.veh=e.target.value;save();render()};
+$('xmode').onchange=e=>{S.xmode=e.target.value;S.ext=null;save();render()};
+$('usePa').onchange=e=>{S.pa=e.target.checked;save();render()};
+function syncCtl(){
+ if(!RT[S.loop])S.loop='C1';
+ document.querySelectorAll('.card').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.loop));
+ $('dirs').querySelectorAll('.dir').forEach(b=>{const v=b.dataset.v;b.setAttribute('aria-pressed',v===S.dir);
+  b.querySelector('span').textContent=dirName(S.loop,v);b.querySelector('small').textContent=dirHint(S.loop,v)});
+ const pa=LOOPS&&LOOPS[S.loop+'_'+S.dir]?LOOPS[S.loop+'_'+S.dir].pa:[];
+ $('paRow').hidden=!pa.length;$('usePa').checked=S.pa;$('paTxt').textContent=t('paOpt',{p:pa.map(p=>paName(p[0])).join(t('sep'))});
+ $('veh').value=S.veh;$('xmode').value=S.xmode;
+ if(S.place)syncPlace();
+}
+function buildChips(){
+ if(!ST)return;
+ $('chips').innerHTML=PRESETS.map(ja=>{const s=stOf(ja);if(!s)return'';const lab=LI===0?(PRESET_ZH[ja]||stName(s)):LI===1?(PRESET_JA[ja]||ja):(PRESET_EN[ja]||stName(s));
+  return`<button class="chip" data-ja="${esc(ja)}" aria-pressed="false">${esc(lab)}</button>`}).join('');
+ $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const s=stOf(b.dataset.ja);if(s)setPlace({src:'st',st:s.n,lat:s.p[0],lon:s.p[1]})});
+}
+function setLang(l){
+ S.lang=LANGS.includes(l)?l:'zh';LI=LANGS.indexOf(S.lang);
+ document.documentElement.lang=HTML_LANG[S.lang];document.title=t('title');
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+ $('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lang));
+ $('lang').setAttribute('aria-label',t('lang'));
+ $('q').placeholder=t('q');$('q').setAttribute('aria-label',t('qAria'));
+ $('ctl').setAttribute('aria-label',t('ctl'));svg.setAttribute('aria-label',t('mapAria'));svg.parentElement.setAttribute('aria-label',t('mapSec'));
+ $('zin').setAttribute('aria-label',t('zin'));$('zout').setAttribute('aria-label',t('zout'));$('zfit').setAttribute('aria-label',t('zfit'));$('mloc').setAttribute('aria-label',t('locate'));
+ $('maptip').textContent=t(pick?'tipPick':'tip');
+ $('veh').options[0].textContent=t('vehN');$('veh').options[1].textContent=t('vehK');
+ $('xmode').options[0].textContent=t('xBest');$('xmode').options[1].textContent=t('xFirst');
+ if(helpKey)locHelp(helpKey);else $('locMsg').textContent='';
+ buildCards();buildChips();syncCtl();syncLoc();
+ if(NV){navLabels();navRelang()}
+ if(D){render();drawRoute()}
+}
+$('lang').querySelectorAll('button').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);save()});
+function save(){try{localStorage.setItem('shutoLoop',JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+
+async function load(){
+ const r=await fetch('data.json');const total=+r.headers.get('content-length')||0;
+ const rd=r.body.getReader(),parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=t('loadKB',{a:(got/1024|0)+' KB'+(total?' / '+(total/1024|0)+' KB':'')})}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(buf));
+}
+function upgrade(p){
+ // places saved by the earlier version: {name,lat,lon}
+ if(!p||p.src)return p;
+ if(ST&&stOf(p.name))return{src:'st',st:p.name,lat:p.lat,lon:p.lon};
+ const m=/^(.+)附近$/.exec(p.name||'');if(m&&ST&&stOf(m[1]))return{src:'pick',near:m[1],lat:p.lat,lon:p.lon};
+ return{src:'coord',lat:p.lat,lon:p.lon};
+}
+async function start(saved){
+ try{const ls=JSON.parse(localStorage.getItem('shutoLoop')||'null');if(ls)Object.assign(S,ls)}catch(e){}
+ if(saved&&saved.loop)Object.assign(S,saved);
+ // a plan handed over from the copy inside Claude (navLink): #go=<json>, read here and wiped from the address bar
+ let handoff=false;
+ if(location.hash.startsWith('#go=')){
+  try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(o&&o.loop&&o.place&&isFinite(o.place.lat)&&isFinite(o.place.lon)){Object.assign(S,o);handoff=true}}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ }
+ if(!S.lang){const nl=(navigator.language||'zh').toLowerCase();S.lang=nl.startsWith('ja')?'ja':nl.startsWith('zh')?'zh':'en'}
+ delete S.here;
+ setLang(S.lang);
+ try{D=await load()}catch(e){$('load').textContent=t('loadFail');return}
+ prep();
+ S.place=upgrade(S.place);
+ if(S.place&&S.place.src==='gps'&&!saved?.loop&&!handoff)S.place.stale=true;
+ if(!S.place){const s=stOf('秋葉原');S.place={src:'st',st:s.n,lat:s.p[0],lon:s.p[1]}}
+ buildCards();buildChips();syncCtl();drawBase();$('load').remove();render();fit();
+ if(handoff){save();toast(t('handoff'))}
+}
+const h=window.claude?.hot;
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
