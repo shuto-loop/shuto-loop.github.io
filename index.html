@@ -140,6 +140,14 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 .mapbtn button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0002;display:grid;place-items:center;padding:0}
 .mapbtn svg{width:22px;height:22px}
 .maptip{position:absolute;left:12px;bottom:12px;right:70px;font-size:13px;color:var(--mute);pointer-events:none}
+#bm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s}
+body.bmon #bm{opacity:1}
+body.bmon #map .gw{display:none}
+body.bmon #map .gn{opacity:.55}
+.bmattr{position:absolute;right:6px;bottom:4px;z-index:5;font-size:10px;line-height:1.35;color:var(--mute);background:color-mix(in srgb,var(--panel) 78%,transparent);border-radius:5px;padding:1px 5px;max-width:calc(100% - 12px)}
+.bmattr a,.nvattr a{color:inherit}
+body.bmon .maptip{bottom:26px}
+body.navon .bmattr{display:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);background:var(--map);z-index:4}
 #map text{paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
@@ -244,6 +252,7 @@ body.navon #map{cursor:default}
   <div class="res" id="res" aria-live="polite"><p class="note" data-t="loading">正在加载首都高路网…</p></div>
  </section>
  <section class="mapwrap" aria-label="路线地图">
+  <div id="bm" aria-hidden="true"></div>
   <svg id="map" role="img" aria-label="首都高路网与规划路线"></svg>
   <div id="load">路网数据加载中…</div>
   <div class="mapbtn">
@@ -252,6 +261,7 @@ body.navon #map{cursor:default}
    <button id="mloc" aria-label="我的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></button>
   </div>
   <div class="maptip" id="maptip">拖动平移，滚轮或双指缩放</div>
+  <div class="bmattr" id="bmAttr" hidden></div>
  </section>
 </main>
 <div class="dock" id="dock" hidden></div>
@@ -274,7 +284,8 @@ body.navon #map{cursor:default}
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KX=111320*Math.cos(35.68*Math.PI/180),KY=110540;
+// metres per degree at 35.68°N; KX/KY = cos(35.68°) so the plane has Web Mercator's shape there and the basemap lines up
+const KY=110950,KX=KY*Math.cos(35.68*Math.PI/180);
 const PX=(lat,lon)=>[(lon-139.75)*KX,-(lat-35.68)*KY];
 const UN=(x,y)=>[35.68-y/KY,139.75+x/KX];
 const dist=(a,b)=>{const p=PX(a[0],a[1]),q=PX(b[0],b[1]);return Math.hypot(p[0]-q[0],p[1]-q[1])};
@@ -394,7 +405,7 @@ const T={
  navOpenNote:['Claude 里的网页拿不到定位，所以导航在放到 GitHub 上的网页版里用。点上面的按钮会带着现在的地点和路线打开它，在那边点「开始导航」并允许使用位置。','Claudeの中のページは位置情報を使えないため、ナビはGitHubに置いたページ版で動きます。上のボタンで今の地点とルートのまま開くので、そこで「ナビ開始」を押して位置情報を許可してください。','Pages inside Claude can’t read your location, so navigation runs on the copy hosted on GitHub. The button opens it with this start point and route; tap Start navigation there and allow location access.'],
  navNo:['这个浏览器拿不到定位，没法导航。可以先点「模拟跑一遍」看看，或者用下面的谷歌地图。','このブラウザでは位置情報を使えないため、ナビできません。「シミュレーション」で確認するか、下のGoogleマップを使ってください。','This browser can’t provide your location, so it can’t navigate. Try Simulate, or use Google Maps below.'],
  sim:['模拟跑一遍','シミュレーション','Simulate the drive'],
- navNote:['从你现在的位置一路导航：一般道路逐个路口提示左转右转（带路口名），开进入口匝道；首都高上提示每个 JCT 和出口怎么走；下高速后不走收费路开回原地。全程语音播报，走错会重新规划，隧道里没有 GPS 时按车速推算位置。一般道路的路线由 FOSSGIS 的 Valhalla 服务计算，导航时会把你的位置和起终点坐标发给它。导航时屏幕保持常亮；切到别的应用后网页会暂停。','現在地からずっと案内します。一般道は交差点ごとに右左折を案内して入口のランプまで、首都高ではJCTと出口ごとの進み方、降りたあとは有料道路を使わずに元の場所まで。すべて音声付きで、間違えたらルートを引き直し、GPSが届かないトンネルでは速度から位置を推定します。一般道のルートはFOSSGISのValhallaで計算するため、ナビ中は現在地と出発・目的地の座標が送られます。ナビ中は画面が消えません。ほかのアプリに切り替えるとページが止まります。','Guides you all the way from where you are: turn by turn on the streets (with junction names) up the entrance ramp, each JCT and the exit on the Shuto, then back home avoiding tolls. Voice throughout, rerouting if you go wrong, and position estimated from your speed in tunnels with no GPS. The street routes come from the Valhalla service run by FOSSGIS, so your position and the start and end points are sent to it while navigating. The screen stays on; switching to another app pauses the page.'],
+ navNote:['从你现在的位置一路导航：一般道路逐个路口提示左转右转（带路口名），开进入口匝道；首都高上提示每个 JCT 和出口怎么走；下高速后不走收费路开回原地。全程语音播报，走错会重新规划，隧道里没有 GPS 时按车速推算位置。一般道路的路线由 FOSSGIS 的 Valhalla 服务计算，导航时会把你的位置和起终点坐标发给它。底图来自 OpenFreeMap，地图显示到哪里就从它的服务器下载哪里的地图。导航时屏幕保持常亮；切到别的应用后网页会暂停。','現在地からずっと案内します。一般道は交差点ごとに右左折を案内して入口のランプまで、首都高ではJCTと出口ごとの進み方、降りたあとは有料道路を使わずに元の場所まで。すべて音声付きで、間違えたらルートを引き直し、GPSが届かないトンネルでは速度から位置を推定します。一般道のルートはFOSSGISのValhallaで計算するため、ナビ中は現在地と出発・目的地の座標が送られます。背景地図はOpenFreeMapのもので、表示している範囲の地図をそのサーバーから読み込みます。ナビ中は画面が消えません。ほかのアプリに切り替えるとページが止まります。','Guides you all the way from where you are: turn by turn on the streets (with junction names) up the entrance ramp, each JCT and the exit on the Shuto, then back home avoiding tolls. Voice throughout, rerouting if you go wrong, and position estimated from your speed in tunnels with no GPS. The street routes come from the Valhalla service run by FOSSGIS, so your position and the start and end points are sent to it while navigating. The basemap comes from OpenFreeMap: the area on screen is downloaded from their server. The screen stays on; switching to another app pauses the page.'],
  orGM:['或者用谷歌地图','Googleマップを使う場合','Or use Google Maps'],
  dockGo:['▶ 导航','▶ ナビ','▶ Navigate'],
  handoff:['地点和路线已带过来，点「开始导航」','地点とルートを引き継ぎました。「ナビ開始」を押してください','Start point and route carried over. Tap Start navigation.'],
@@ -457,6 +468,7 @@ const T={
  toRoute:['开到橙色路线上就开始逐个路口提示','オレンジのルートに乗ると交差点ごとに案内します','Get onto the orange route and turn-by-turn starts'],
  attr:['一般道路路线：Valhalla（FOSSGIS）· 地图 © OpenStreetMap 贡献者','一般道のルート：Valhalla（FOSSGIS）・地図 © OpenStreetMap 貢献者','Street routing: Valhalla (FOSSGIS) · map © OpenStreetMap contributors'],
  fixMap:['报告地图错误','地図の誤りを報告','Report a map error'],
+ bmA:['底图','背景地図','Basemap'],
 };
 const t=(k,v)=>{const a=T[k]||[k];let s=a[LI]??a[0];if(v)for(const a in v)s=s.split('{'+a+'}').join(v[a]);return s};
 // route names and hints per language
@@ -729,7 +741,7 @@ function drawBase(){
  svg.innerHTML='';
  // gAll turns with the car in navigation (heading up); the car itself sits above it, always pointing up
  gAll=mk('g',{},svg);gCar=mk('g',{},svg);
- gWater=mk('g',{},gAll);gNet=mk('g',{},gAll);gLoop=mk('g',{},gAll);gRoute=mk('g',{},gAll);gMark=mk('g',{},gAll);
+ gWater=mk('g',{class:'gw'},gAll);gNet=mk('g',{class:'gn'},gAll);gLoop=mk('g',{},gAll);gRoute=mk('g',{},gAll);gMark=mk('g',{},gAll);
  const coast=[],river=[];
  for(const [k,g] of D.water)(k?river:coast).push(pathD(dec(g)));
  mk('path',{d:coast.join(''),fill:'none',stroke:'var(--water)','stroke-width':2.2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'},gWater);
@@ -787,6 +799,60 @@ function place(){
  // labels stay upright when the map turns
  for(const g of gMark?gMark.children:[]){const r=g.dataset.r;g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})${r?` rotate(${r})`:rot?` rotate(${rot.toFixed(2)})`:''}`)}
  if(gCar){if(NV&&NV.car){const cr=rot?0:NV.hd;gCar.setAttribute('transform',`translate(${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)}) scale(${k})${cr?` rotate(${cr.toFixed(1)})`:''}`)}else gCar.removeAttribute('transform')}
+ bmSync(W,Hh,rot);
+}
+
+/* ---------- basemap: OpenFreeMap vector tiles drawn by MapLibre under the SVG ----------
+   The SVG stays the map (routes, markers, gestures, heading-up turning); MapLibre only paints streets, buildings,
+   shops and names beneath it, moved to the same centre, scale and bearing on every redraw. It loads only where the
+   script and the tiles can be fetched (not inside Claude); without it the plain map stays as it was. */
+let bmMap=null,bmOn=false,bmSz='';
+const bmDark=()=>{const th=document.documentElement.dataset.theme;return th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const bmStyleUrl=()=>'https://tiles.openfreemap.org/styles/'+(bmDark()?'dark':'liberty');
+// names as on the signs (Japanese) for zh and ja; English names where the map has them
+const bmName=()=>LI===2?['coalesce',['get','name:en'],['get','name_en'],['get','name:latin'],['get','name']]:['coalesce',['get','name:ja'],['get','name']];
+function bmInit(){
+ if(bmMap||bmInit.tried)return;bmInit.tried=true;
+ const css=document.createElement('link');css.rel='stylesheet';css.href='maplibre-gl.css';document.head.appendChild(css);
+ const sc=document.createElement('script');sc.src='maplibre-gl.js';sc.async=true;
+ sc.onload=()=>{try{
+  const m=new maplibregl.Map({container:'bm',style:bmStyleUrl(),interactive:false,attributionControl:false,fadeDuration:0,
+   center:[139.75,35.68],zoom:11,renderWorldCopies:false,maxPitch:0});
+  bmMap=m;bmSz='';
+  m.on('style.load',()=>bmLook(m));
+  m.on('styleimagemissing',e=>{try{if(!m.hasImage(e.id))m.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})}catch(x){}});
+  m.once('load',()=>{bmOn=true;document.body.classList.add('bmon');bmAttr();place()});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>m.setStyle(bmStyleUrl()));
+  place();
+ }catch(e){bmMap=null}};
+ document.head.appendChild(sc);
+}
+// labels in the page's language; expressways yellow (as Google draws them) so the orange route stands out on them
+function bmLook(m){
+ for(const ly of m.getStyle().layers){
+  const tf=ly.layout&&ly.layout['text-field'];
+  if(tf&&JSON.stringify(tf).includes('"name'))m.setLayoutProperty(ly.id,'text-field',bmName());
+  if(!bmDark()&&ly.type==='line'&&/motorway/.test(ly.id))m.setPaintProperty(ly.id,'line-color',/casing/.test(ly.id)?'#e3ad46':'#fde293');
+  // flat buildings at every zoom: seen from straight above, extruded blocks only lean outwards and darken the map
+  if(ly.type==='fill-extrusion')m.setLayoutProperty(ly.id,'visibility','none');
+  if(ly.id==='building'&&ly.type==='fill')m.setLayerZoomRange(ly.id,ly.minzoom||13,24);
+ }
+}
+function bmAttr(){
+ const a=`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
+ $('bmAttr').innerHTML=a;$('bmAttr').hidden=!bmOn;
+ if(NV)navLabels();
+}
+// the SVG shows view (a box in the PX plane) turned by -rot about the car: find the point at the screen's centre
+// and the zoom whose scale matches, and put the basemap there (MapLibre: 512 px tiles, 360° = 512·2^z px)
+function bmSync(W,Hh,rot){
+ if(!bmMap||!view)return;
+ const sz=W+'x'+Hh;if(sz!==bmSz){bmSz=sz;try{bmMap.resize()}catch(e){}}
+ let cx=view.x+view.w/2,cy=view.y+view.w*Hh/W/2;
+ if(rot&&NV&&NV.car){const a=rot*Math.PI/180,dx=cx-NV.car[0],dy=cy-NV.car[1];cx=NV.car[0]+dx*Math.cos(a)-dy*Math.sin(a);cy=NV.car[1]+dx*Math.sin(a)+dy*Math.cos(a)}
+ const [la,lo]=UN(cx,cy),k=W*360/(view.w*512);
+ const z=(Math.log2(KX*k)+Math.log2(KY*k*Math.cos(la*Math.PI/180)))/2;
+ bmMap.jumpTo({center:[lo,la],zoom:z,bearing:rot||0});
 }
 function fit(){
  const [W,Hh]=size();let pts=[];
@@ -992,9 +1058,9 @@ function say(txt,urgent){
    Inside Claude the fetch is refused: the page then falls back to the straight-line arrow. */
 const VAL='https://valhalla1.openstreetmap.de/route';
 let valLast=0,valQ=Promise.resolve();
-function valRoute(from,to){
+function valRoute(from,to,extra){
  const run=async()=>{const w=valLast+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));valLast=Date.now();
-  const q={locations:[from,to],costing:'auto',costing_options:{auto:{use_tolls:0,use_highways:0}},directions_options:{units:'kilometers',language:['zh-CN','ja-JP','en-US'][LI]}};
+  const q={locations:[from,to],costing:'auto',costing_options:{auto:{use_tolls:0,use_highways:0}},directions_options:{units:'kilometers',language:['zh-CN','ja-JP','en-US'][LI]},...extra};
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
   try{const r=await fetch(VAL+'?json='+encodeURIComponent(JSON.stringify(q)),{signal:ac.signal});const j=await r.json();if(!j.trip)throw new Error(j.error||'no route');return j.trip.legs[0]}
   finally{clearTimeout(tm)}};
@@ -1058,9 +1124,15 @@ function legC(){
  const d=Math.max(10,Math.min(50,ramp/2));
  return reqLeg(2,{...ll6(posAt(R,n-d)),heading:Math.round(brg(posAt(R,n-d-15),posAt(R,n-d+15))),heading_tolerance:45},{lat:NV.home[0],lon:NV.home[1]},{d});
 }
+const uTurns=leg=>{const P=dec6(leg.shape);return leg.maneuvers.filter(m=>(m.type===12||m.type===13)&&m.begin_shape_index>1)
+ .map(m=>{const p=P[Math.min(m.begin_shape_index,P.length-1)];return{lat:+p[0].toFixed(6),lon:+p[1].toFixed(6)}})};
 function reqLeg(kind,from,to,o){
  const v=NV,key=kind?'C':'A';v[key+'busy']=true;o=o||{};
- return valRoute(from,to).then(leg=>{
+ return valRoute(from,to).then(async leg=>{
+   // a U-turn: many Tokyo crossings forbid them and the map seldom says so. Ask once more with the road at each
+   // U-turn left out, and take that route if it has none and is not much longer (a block around instead)
+   const ut=uTurns(leg);
+   if(ut.length&&NV===v)try{const l2=await valRoute(from,to,{exclude_locations:ut});if(!uTurns(l2).length&&l2.summary.length<leg.summary.length*2+1.5)leg=l2}catch(e){}
    if(NV!==v)return null;const L=buildSurf(leg,kind,{from,to,o});if(!L)throw new Error('empty');
    // a route to the entrance that is on an expressway before its last stretch went up the wrong entrance: aim at the ramp's foot
    if(kind===0&&L.hw&&!o.foot){v[key+'busy']=false;return legA(from,true)}
@@ -1102,7 +1174,7 @@ function navStart(sim){
   info:infoEvents(R,cur.pas,false),paDone:new Set(),watch:null,raf:0,last:0,remAt:-1e9,shown:{},A:null,C:null};
  setPick(false);
  document.body.classList.add('navon');$('nav').hidden=false;$('nvCenter').hidden=true;
- view.w=1600;
+ navZoom(0);
  navLabels();drawNav();
  // street route to the entrance: from the first fix (or the start point if none comes), then the way home
  const v=NV;
@@ -1191,8 +1263,10 @@ function navFix(f){
 function matchLeg(L,x,y,hd,acc,gap){
  return NV.s==null?routeMatch(L,x,y,hd,acc,0,L.len,null):routeMatch(L,x,y,hd,acc,NV.s-150,NV.s+250+Math.min(gap,600)*Math.max(20,NV.v*1.5),NV.s-20)}
 function take(m,now,spd){if(NV.s==null)NV.sShow=m.s;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0}
+// following the car: close in on streets (names and turns readable), wider on the Shuto
+function navZoom(ph){if(!NV||!NV.follow||!view)return;const [W]=size();view.w=Math.max(300,Math.min(4000,W*(ph===1?3.2:1.25)))}
 function toShuto(s,now,spd){
- NV.phase=1;NV.s=s;NV.sShow=s;NV.mi=0;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;NV.left=false;say(t('sayOn'))}
+ navZoom(1);NV.phase=1;NV.s=s;NV.sShow=s;NV.mi=0;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;NV.left=false;say(t('sayOn'))}
 // off the street route: ask for a new one from here (at most every 12 s)
 function offSurf(f,hd){
  NV.off++;const kind=NV.phase,key=kind?'C':'A',L=NV[key];
@@ -1203,7 +1277,7 @@ function offSurf(f,hd){
  reqLeg(kind,fixLoc(f,hd),L.q.to,L.q.o).then(n=>{if(n&&NV===v){v.rerouted=Date.now();say(t('sayReroute'),true)}});
 }
 function navHome(){
- if(!NV||NV.phase===2)return;NV.phase=2;NV.left=false;NV.s=null;NV.sShow=0;NV.mi=0;NV.off=0;
+ if(!NV||NV.phase===2)return;navZoom(2);NV.phase=2;NV.left=false;NV.s=null;NV.sShow=0;NV.mi=0;NV.off=0;
  if(!NV.C&&!NV.Cbusy)legC();
  const q=PX(NV.home[0],NV.home[1]),c=NV.gps||R0(NV.R);
  say(t(NV.C?'sayOffR':'sayOff',{h:NV.homeName,d:spokenD(NV.C?NV.C.len:Math.hypot(q[0]-c.x,q[1]-c.y))}),true);
@@ -1270,7 +1344,7 @@ function drawNav(){
  NV.gLine=mk('path',{fill:'none',stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'3 8','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
  NV.remAt=-1e9;
  for(const X of legs)for(const m of X.M){if(m.type==='arr')continue;const q=posAt(X,m.s),g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('circle',{r:X===R?6:5,fill:'#fff',stroke:X===R?'var(--sign)':'var(--acc)','stroke-width':3},g)}
- $('nvAttr').hidden=!(NV.A||NV.C);
+ $('nvAttr').hidden=!(NV.A||NV.C||bmOn);
  for(const ev of NV.info)if(ev.k==='pa')marker(ev.p,paName(ev.n),'pa');
  marker(NV.ent,rampName(NV.entName),'in');marker(NV.exitP,rampName(NV.exitName),'out');marker(NV.home,NV.homeName,'home');
  place();
@@ -1356,7 +1430,7 @@ function navSpeak(){
 }
 function navLabels(){
  $('nvCenter').textContent=t('recenter');$('nvEnd').textContent=t('endNav');
- $('nvAttr').innerHTML=`${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a>`;
+ $('nvAttr').innerHTML=`${bmOn?`${esc(t('bmA'))} <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles · `:''}${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a>`;
  const v=$('nvVoice'),lb=t(S.voice?'voiceOn':'voiceOff');v.setAttribute('aria-pressed',S.voice);v.setAttribute('aria-label',lb);v.title=lb;
  v.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.voice?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
  if(NV)NV.shown={};
@@ -1508,6 +1582,7 @@ function setLang(l){
  $('ctl').setAttribute('aria-label',t('ctl'));svg.setAttribute('aria-label',t('mapAria'));svg.parentElement.setAttribute('aria-label',t('mapSec'));
  $('zin').setAttribute('aria-label',t('zin'));$('zout').setAttribute('aria-label',t('zout'));$('zfit').setAttribute('aria-label',t('zfit'));$('mloc').setAttribute('aria-label',t('locate'));
  $('maptip').textContent=t(pick?'tipPick':'tip');
+ if(bmMap&&bmMap.isStyleLoaded())bmLook(bmMap);
  $('veh').options[0].textContent=t('vehN');$('veh').options[1].textContent=t('vehK');
  $('xmode').options[0].textContent=t('xBest');$('xmode').options[1].textContent=t('xFirst');
  if(helpKey)locHelp(helpKey);else $('locMsg').textContent='';
@@ -1550,7 +1625,7 @@ async function start(saved){
  S.place=upgrade(S.place);
  if(S.place&&S.place.src==='gps'&&!saved?.loop&&!handoff)S.place.stale=true;
  if(!S.place){const s=stOf('秋葉原');S.place={src:'st',st:s.n,lat:s.p[0],lon:s.p[1]}}
- buildCards();buildChips();syncCtl();drawBase();$('load').remove();render();fit();
+ buildCards();buildChips();syncCtl();drawBase();$('load').remove();render();fit();bmInit();
  if(handoff){save();toast(t('handoff'))}
 }
 const h=window.claude?.hot;
