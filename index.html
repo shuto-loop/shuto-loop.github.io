@@ -12,7 +12,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1ec,#0b100e);--panel:light-dark(#fff,#121916);--ink:light-dark(#0f1d16,#e9efea);--mute:light-dark(#55645b,#9aa79f);
---line:light-dark(#d6dcd3,#25302a);--sign:#00663c;--sign-d:#004d2d;--sign2:light-dark(#e3f1e8,#0e2a1d);--acc:#f2541b;--acc2:light-dark(#fff0e8,#3a1a0e);
+--line:light-dark(#d6dcd3,#25302a);--sign:#00663c;--sign-d:#004d2d;--sign2:light-dark(#e3f1e8,#0e2a1d);--acc:#f2541b;--acc2:light-dark(#fff0e8,#3a1a0e);--btn:#d4400a;
 --map:light-dark(#e6eae2,#0e1412);--water:light-dark(#8db6d6,#2a5676);--net:light-dark(#b1b8af,#35413b);--loop:light-dark(#4f5e56,#7f8e86);--pa:#1f5fbf;
 --go:light-dark(#1668e3,#3f8cff);--back:light-dark(#a01fc4,#c65bf0);--case:light-dark(#fff,#0b100e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -38,7 +38,7 @@ header p{margin:0;flex:1 1 320px;font-size:14px;line-height:1.45;opacity:.93;max
 .thm{width:40px;height:40px;flex:none;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:none;color:#fff;cursor:pointer;padding:0}
 .thm:hover{background:#ffffff2e}
 .thm svg,.nvthm svg{width:22px;height:22px}
-.lang button{border:0;background:none;color:#fff;min-height:36px;padding:0 13px;cursor:pointer;font-size:14px;font-weight:700}
+.lang button{border:0;background:none;color:#fff;min-height:40px;padding:0 13px;cursor:pointer;font-size:14px;font-weight:700}
 .lang button[aria-pressed=true]{background:#fff;color:var(--sign)}
 .lang i{font-style:normal}
 /* layout */
@@ -49,16 +49,17 @@ header p{margin:0;flex:1 1 320px;font-size:14px;line-height:1.45;opacity:.93;max
 h2{font-size:13px;font-weight:700;color:var(--mute);margin:20px 0 8px;letter-spacing:.02em}
 h2:first-child{margin-top:0}
 /* place */
-.me{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 10px 10px 14px}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:6px 7px 6px 14px}
 .me .dot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px #1a73e8,0 0 0 7px #1a73e82e}
 .me.off .dot{background:var(--mute);box-shadow:0 0 0 1px var(--mute),0 0 0 7px #80808024}
 .me strong{display:block;font-size:17px;line-height:1.3}
 .me small{display:block;font-size:13px;line-height:1.35;color:var(--mute)}
-.loc{flex:none;display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border:2px solid var(--sign);background:var(--sign);color:#fff;border-radius:12px;cursor:pointer;font-weight:700;font-size:15px}
+.loc{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 12px;border:2px solid var(--sign);background:var(--sign);color:#fff;border-radius:12px;cursor:pointer;font-weight:700;font-size:15px}
+.me:not(.off) .loc{background:none;color:var(--ink);border-color:var(--line)}
 .loc svg{width:20px;height:20px;flex:none}
 .loc[aria-busy=true] svg{animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.ghost{border:1px solid var(--line);background:none;border-radius:9px;min-height:36px;padding:0 11px;cursor:pointer;font-size:14px;margin-left:auto}
+.ghost{border:1px solid var(--line);background:none;border-radius:9px;min-height:40px;padding:0 13px;cursor:pointer;font-size:14px;margin-left:auto}
 .ghost[aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}
 .msg{margin-top:10px;font-size:14px;background:var(--acc2);border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px}
 .msg:empty{display:none}
@@ -82,9 +83,10 @@ h2:first-child{margin-top:0}
 /* route cards */
 .cards[hidden],.dirs[hidden]{display:none!important}
 .cards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.cards.c3{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
-.card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px 10px;cursor:pointer;min-height:44px}
-.card svg{width:100%;height:50px;margin-bottom:4px}
+.cards.c3{grid-template-columns:minmax(0,1fr)}
+.card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:1px 10px;align-content:center;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 9px;cursor:pointer;min-height:64px}
+.card svg{grid-row:span 2;align-self:center;width:44px;height:44px}
+.card b{align-self:end}.card small{align-self:start}
 .card svg path{fill:none;stroke:var(--loop);stroke-width:2.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .card b{font-size:15px;line-height:1.25}
 .card small{font-size:12.5px;line-height:1.35;color:var(--mute)}
@@ -94,6 +96,9 @@ h2:first-child{margin-top:0}
 .sub{font-size:12.5px;color:var(--mute);margin:12px 0 6px}
 /* direction */
 #lapBox h2:first-child,#howBox h2:first-child{margin-top:20px}.row2[hidden],.row2 [hidden]{display:none}.how{margin-bottom:0}.how small{display:block;font-size:12px;font-weight:500;line-height:1.3}
+.dirs#goals{grid-template-columns:repeat(3,minmax(0,1fr))}
+#goals .dir{flex-direction:column;justify-content:center;gap:3px;text-align:center;padding:7px 4px 8px;min-height:64px}
+#goals .dir svg{width:24px;height:24px}#goals .dir span{font-size:15px;line-height:1.2}
 .dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dir{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;cursor:pointer;min-height:58px}
 .dir svg{width:30px;height:30px;flex:none;color:var(--mute)}
@@ -103,14 +108,16 @@ h2:first-child{margin-top:0}
 .dir[aria-pressed=true] small,.dir[aria-pressed=true] svg{color:#d5efe0}
 .opt{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:14px;cursor:pointer}
 .opt input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--sign)}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 12px}
+.optbox{margin-top:14px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}.optbox select{background:var(--panel)}.optbox summary span{flex:none;white-space:nowrap}.optbox+.res{margin-top:16px}
 .row2 label span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
 select{width:100%;height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 /* result */
 .res{margin-top:24px}
 .board{background:var(--sign);color:#fff;border-radius:14px;padding:4px;box-shadow:0 2px 0 var(--sign-d)}
-.board .in{border:2px solid #fff;border-radius:11px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.25fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.board .in{border:2px solid #fff;border-radius:11px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 12px;align-items:center}
+.board .mid{order:3;grid-column:1/-1;border-top:1px solid #ffffff59;padding-top:7px}.board .mid~i{display:none}
 .board div>small{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.95}
 .board div>small::before{content:"";width:16px;height:5px;border-radius:3px;background:var(--c,#fff);box-shadow:0 0 0 1px #ffffffb0}
 .board div>b{display:block;font-size:17px;line-height:1.25;font-weight:900}
@@ -130,7 +137,7 @@ ol.steps li::before{content:"";position:absolute;left:5px;top:6px;width:12px;hei
 ol.steps li::after{content:"";position:absolute;left:9px;top:18px;bottom:-6px;width:4px;background:var(--c);border-radius:2px}
 ol.steps li:last-child::after{display:none}
 ol.steps small{color:var(--mute);white-space:nowrap}
-.go{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;font-size:17px;line-height:1.3;min-height:54px;padding:8px 14px;border-radius:12px;margin:8px 0}
+.go{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;background:var(--btn);color:#fff;text-decoration:none;font-weight:900;font-size:17px;line-height:1.3;min-height:54px;padding:8px 14px;border-radius:12px;margin:8px 0}
 .go.two{background:var(--sign)}
 .go:hover{filter:brightness(1.07)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -158,7 +165,6 @@ summary em{font-style:normal;font-weight:500;font-size:14px;color:var(--mute);mi
 .mapbtn{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
 .mapbtn button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0002;display:grid;place-items:center;padding:0}
 .mapbtn svg{width:22px;height:22px}
-.maptip{position:absolute;left:12px;bottom:12px;right:70px;font-size:13px;color:var(--mute);pointer-events:none}
 #bm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s}
 body.bmon #bm{opacity:1}
 body.bmon #map .gw{display:none}
@@ -169,43 +175,66 @@ body.bmon #map .gn{opacity:.55}
 .legend svg{width:34px;height:12px;flex:none}
 .bmattr{position:absolute;right:6px;bottom:4px;z-index:5;font-size:10px;line-height:1.35;color:var(--mute);background:color-mix(in srgb,var(--panel) 78%,transparent);border-radius:5px;padding:1px 5px;max-width:calc(100% - 12px)}
 .bmattr a,.nvattr a{color:inherit}
-body.bmon .maptip{bottom:26px}
 body.navon .bmattr{display:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);background:var(--map);z-index:4}
 #map text{paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
-.dock{display:none}
+.dock[hidden]{display:none}
+.dock{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;margin:18px calc(-1*max(16px,1.6vw)) 0;padding:12px max(16px,1.6vw);background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002}
+.dock b{font:800 24px/1.1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%;color:var(--acc)}
+.dock b em{font:800 17px/1.1 inherit;font-family:inherit;font-style:normal;font-size:17px;color:var(--ink);margin-left:10px;white-space:nowrap}
+.dock small{display:block;font-size:12.5px;line-height:1.35;color:var(--mute)}
+.dock a,.dock button{white-space:nowrap;flex:none;margin-left:auto}
+.dock a{background:var(--btn);color:#fff;text-decoration:none;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;display:flex;align-items:center}
+#navBtn{display:none}
+/* wide screens: the panel scrolls by itself, the map always fills the rest */
+@media (min-width:901px),(min-width:640px) and (max-height:520px){
+ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+ header .in,.app{max-width:none}
+ .app{flex:1;min-height:0;width:100%;grid-template-rows:minmax(0,1fr)}
+ .ctl{overflow-y:auto;padding-bottom:0}
+ .mapwrap{position:relative;top:auto;height:auto;min-height:0;align-self:stretch}
+}
+/* narrow screens: header and map stay put, the panel is a sheet that slides up over the map as the page scrolls */
+@media (max-width:639px),(max-width:900px) and (min-height:521px){
+ .app{display:flex;flex-direction:column}
+ header{position:sticky;top:0;z-index:8}
+ .mapwrap{order:-1;position:sticky;top:52px;z-index:0;height:min(44vh,calc(100vh - 506px));min-height:250px;flex:none;align-self:stretch}
+ .ctl{position:relative;z-index:2;margin-top:-16px;border-right:0;border-radius:18px 18px 0 0;padding:14px 16px 96px;box-shadow:0 -5px 18px #0003}
+ .ctl>h2:first-child{display:none}
+ h2{margin:16px 0 7px}
+ #lapBox h2:first-child,#howBox h2:first-child{margin-top:16px}
+ .bmattr{bottom:20px}
+ .legend{left:10px;top:10px;gap:3px 10px;padding:6px 9px;font-size:12px;max-width:calc(100% - 72px)}
+ .legend svg{width:23px;height:9px}.legend span{gap:5px}
+ .mapbtn{right:10px;top:10px}
+ .dirs#goals .dir{min-height:58px;padding:6px 2px 7px}#goals .dir span{font-size:14.5px}
+ .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px))}
+}
 @media(max-width:900px){
- .app{grid-template-columns:minmax(0,1fr)}
- .mapwrap{order:-1;position:relative;height:52vh;min-height:340px}
- .ctl{border-right:0;padding-bottom:96px}
- header{padding:8px 12px}
+ header{padding:4px 12px}
  header .in{flex-wrap:nowrap;gap:10px}
  header p{display:none}
  .sign{padding:4px 9px 5px;gap:8px;border-radius:8px}
  .shields b{font-size:14px;padding:3px 5px 2px}
  h1{font-size:19px;white-space:nowrap}
- .lang button{min-height:34px;padding:0 9px;font-size:13px}
+ .lang button{padding:0 9px;font-size:13px}
  .hr{gap:6px}
- .thm{width:38px;height:38px}
- .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002}
- .dock[hidden]{display:none}
- .dock b{font:800 24px/1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%;color:var(--acc)}
- .dock small{display:block;font-size:12px;color:var(--mute)}
- .dock a,.dock button{white-space:nowrap;flex:none}
- .dock a{margin-left:auto;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;display:flex;align-items:center}
+ #goals small,.mapbtn #zin,.mapbtn #zout{display:none}
 }
-@media(max-width:480px){.shields{display:none}.maptip{display:none}.lang i{display:none}.sign{overflow:hidden}h1{font-size:clamp(13px,4.3vw,19px);overflow:hidden;text-overflow:ellipsis}.lang button{min-width:36px}}
-@media(max-width:420px){.board .in{grid-template-columns:minmax(0,1fr);text-align:left}.board i{display:none}.loc{padding:0 11px;gap:5px;font-size:14px}}
+@media(min-width:600px) and (max-width:900px) and (min-height:521px){.dirs#goals{grid-template-columns:repeat(6,minmax(0,1fr))}.cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:640px) and (max-height:520px){.app{grid-template-columns:minmax(0,350px) minmax(0,1fr)}.ctl{padding:12px 14px 0}.dock{margin:14px -14px 0;padding:8px 14px}.mapwrap{height:auto}h2{margin-top:14px}}
+@media(max-width:480px){.shields{display:none}.lang i{display:none}.sign{overflow:hidden}h1{font-size:clamp(13px,4.3vw,19px);overflow:hidden;text-overflow:ellipsis}.lang button{min-width:36px}}
+@media(max-width:420px){.loc{padding:0 11px;gap:5px;font-size:14px}}
 /* in-page navigation */
 .go.two{background:var(--sign)}
 .go.three{background:var(--panel);color:var(--sign);border:2px solid var(--sign)}
 button.go{width:100%;border:0;cursor:pointer;font-family:inherit}
 .sub.orgm{margin-top:18px}
-.dock button{margin-left:auto;background:var(--acc);color:#fff;border:0;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;cursor:pointer}
+.dock button{background:var(--btn);color:#fff;border:0;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;cursor:pointer}
 body.navon{overflow:hidden}
-body.navon header,body.navon .ctl,body.navon .dock,body.navon .mapbtn,body.navon .maptip,body.navon .legend{display:none!important}
+body.navon header,body.navon .ctl,body.navon .dock,body.navon .mapbtn,body.navon .legend{display:none!important}
 body.navon .mapwrap{position:fixed;inset:0;height:auto;min-height:0;z-index:50;align-self:stretch;justify-self:stretch}  /* align-self:start would shrink a fixed box to its content */
 body.navon #map{cursor:default}
 #nav{position:fixed;inset:0;z-index:55;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
@@ -240,13 +269,13 @@ body.navon #map{cursor:default}
 .nvspd .now{min-width:58px;text-align:center;border-radius:12px;background:var(--panel);padding:4px 6px 5px;font:800 22px/1 Archivo,sans-serif;box-shadow:0 3px 10px #0003}
 .nvspd .now small{display:block;font:500 11px/1.2 system-ui,sans-serif;color:var(--mute)}
 .nvspd .now.over{background:#d3232a;color:#fff}.nvspd .now.over small{color:#fff}
-.nvbadge{margin-top:8px;border:0;border-radius:18px;background:#000000c7;color:#fff;padding:7px 14px;font-size:14px;font-weight:700;max-width:620px;text-align:left}
+.nvbadge{min-height:40px;margin-top:8px;border:0;border-radius:18px;background:#000000c7;color:#fff;padding:7px 14px;font-size:14px;font-weight:700;max-width:620px;text-align:left}
 .nvbadge.warn{background:var(--acc)}
 .nvbadge[hidden]{display:none}
 .nvthm{position:absolute;right:10px;bottom:calc(192px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 4px 14px #0003;cursor:pointer}
 .nvc{margin-top:auto;margin-left:auto;margin-bottom:10px;min-height:46px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:800;box-shadow:0 4px 14px #0003;cursor:pointer}
 .nvc[hidden]{display:none}
-.nvattr{margin:0 0 4px 4px;font-size:11px;line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:6px;padding:2px 6px}
+.nvattr{pointer-events:none!important;white-space:nowrap;margin:0 0 4px 4px;font-size:min(10.5px,2.7vw);line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:6px;padding:2px 6px}
 .nvattr[hidden]{display:none}
 .nvattr a{color:inherit}
 .nvattr:not([hidden]){margin-top:auto}
@@ -255,21 +284,29 @@ body.navon #map{cursor:default}
 .nvbot{width:100%;max-width:620px;margin-top:auto;background:var(--panel);border-radius:16px;padding:10px 10px 10px 14px;box-shadow:0 -4px 22px #0003;display:flex;align-items:center;gap:8px}
 .nvc:not([hidden])+.nvbot{margin-top:0}
 .nvinfo{flex:1;min-width:0}
-.nvinfo b{display:block;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nvinfo small{display:block;font-size:13.5px;color:var(--mute);line-height:1.35}
+.nvinfo b{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvinfo small{display:block;font-size:16px;letter-spacing:-.01em;font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nvinfo small:empty{display:none}
 .nvbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:5px 0 3px}
 .nvbar[hidden]{display:none}
 .nvbar i{display:block;height:100%;width:0;background:var(--acc)}
 .nvbtn{flex:none;min-width:50px;height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0 12px}
 .nvbtn svg{width:24px;height:24px}
 .nvbtn.end{background:var(--acc);border-color:var(--acc);color:#fff}
+/* a phone on its side: everything to read in a column on the left, the road ahead free on the right */
+@media (min-width:640px) and (max-height:520px){
+ .nvtop,.nval,.nvbadge,.nvhw,.nvbot{max-width:352px}
+ .nvico{width:50px;height:50px}.nvd{font-size:30px}.nvi{font-size:17px}.nvtop .in{padding:7px 10px}.nvnext{font-size:13.5px;margin-top:6px;padding-top:5px}
+ .nvbot{gap:6px;padding:8px 8px 8px 12px}.nvbtn{min-width:46px;padding:0 9px}
+ .nvspd{left:372px;bottom:12px;flex-direction:row;align-items:flex-end}.nvthm{bottom:12px}.nvc{position:absolute;right:70px;bottom:14px;margin:0}
+ #nav .nvattr:not([hidden]),#nav .nvattr[hidden]~.nvbot{margin-top:auto}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <header><div class="in">
  <div class="sign"><div class="shields"><b>C1</b><b>C2</b><b>B</b></div><h1 data-t="h1">首都高一圈</h1></div>
- <p data-t="lede">从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地；也可以选一个聚会地点当终点。ETC 按入口到出口的最短距离收费，所以通常只要最低价。</p>
+ <p data-t="lede">从你的位置就近上高速，跑完一圈再回来；也可以去聚会地点集合。</p>
  <div class="hr"><button class="thm" id="thm"></button><div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true" aria-label="中文">中<i>文</i></button><button data-l="ja" aria-pressed="false" aria-label="日本語">日<i>本語</i></button><button data-l="en" aria-pressed="false">EN</button></div></div>
 </div></header>
 <main class="app">
@@ -296,12 +333,13 @@ body.navon #map{cursor:default}
   </div>
   <label class="opt" id="paRow" hidden><input type="checkbox" id="usePa"><span id="paTxt">途中进 PA 停一下</span></label>
   </div>
-  <div class="row2" id="row2">
+  <details class="optbox" id="optBox"><summary><span data-t="optT">车型和出口</span><em id="optNow"></em></summary><div class="row2" id="row2">
    <label><span data-t="veh">车型（算过路费）</span><select id="veh"><option value="n">普通车</option><option value="k">轻自动车・二轮</option></select></label>
    <label id="xmLab"><span data-t="xmode">出口选法</span><select id="xmode"><option value="best">综合（费用＋回程）</option><option value="first">绕完后第一个出口</option></select></label>
-  </div>
+  </div></details>
 
   <div class="res" id="res" aria-live="polite"><p class="note" data-t="loading">正在加载首都高路网…</p></div>
+  <div class="dock" id="dock" hidden></div>
  </section>
  <section class="mapwrap" aria-label="路线地图">
   <div id="bm" aria-hidden="true"></div>
@@ -313,11 +351,9 @@ body.navon #map{cursor:default}
    <button id="mloc" aria-label="我的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></button>
   </div>
   <div class="legend" id="legend" hidden></div>
-  <div class="maptip" id="maptip">拖动平移，滚轮或双指缩放</div>
   <div class="bmattr" id="bmAttr" hidden></div>
  </section>
 </main>
-<div class="dock" id="dock" hidden></div>
 <div class="toast" id="toast"></div>
 <div class="pz" id="pz" role="alertdialog" aria-labelledby="pzT" hidden><b id="pzT"></b><button class="go" id="pzGo"></button><div class="btns"><button id="pzNo"></button></div></div>
 <div class="pz" id="dr" role="alertdialog" aria-labelledby="drT" hidden><b id="drT"></b><button class="go" id="drGo"></button><div class="btns"><button id="drNo"></button></div></div>
@@ -363,18 +399,18 @@ let LI=0;
 // [中文, 日本語, English]
 const T={
  title:['首都高环线一圈规划','首都高ぐるっと一周プランナー','Shuto loop planner'],
- h1:['首都高一圈','首都高ぐるっと一周','Shuto loop planner'],
- lede:['从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地；也可以选一个聚会地点当终点。ETC 按入口到出口的最短距离收费，所以通常只要最低价。','現在地から出発：最寄りの入口から一周して次の出口で降り、元の場所へ戻ります。集合場所を行き先にもできます。ETC料金は入口から出口までの最短距離で決まるので、たいてい最低料金で済みます。','From where you are now: get on at the nearest entrance, drive one full lap, get off at the next exit and head back, or finish at a meet-up place. ETC tolls are charged by the shortest distance from entrance to exit, so a lap usually costs the minimum.'],
+ h1:['首都高一圈','首都高ぐるっと一周','Shuto Loop'],
+ lede:['从你的位置就近上高速，跑完一圈再回来；也可以去聚会地点集合。','現在地の最寄り入口から一周して戻るか、集合場所へ向かいます。','From where you are: one lap and back, or on to a meet-up place.'],
  ctl:['规划设置','ルート設定','Planner settings'],
  hPlace:['从我的位置出发','現在地から出発','From where you are'],
  hGoal:['去哪里（聚会地点）','行き先（集合場所）','Where to (meet-up places)'],hHow:['怎么去','行き方','How to get there'],
- goal0:['回到出发点','出発地点へ戻る','Back to the start'],goal0s:['跑一圈再回来','一周して戻る','one lap and back'],
+ goal0:['回到出发点','出発地へ戻る','Back to start'],goal0s:['跑一圈再回来','一周して戻る','one lap and back'],
  howRoad:['一般道路','一般道','Streets'],howVia:['走首都高','首都高','Shuto'],howLap:['先跑一圈','一周してから','Lap first'],
  howRoadS:['不收费','無料','no toll'],howViaS:['收过路费','有料','toll'],howLapS:['跑完再过去','走ってから向かう','then go there'],howT:['约 {m} 分','約{m}分','~{m} min'],
- bThru:['首都高','首都高','Shuto'],lgThru:['首都高','首都高','Shuto'],lgBackG:['去终点','目的地へ','To the place'],
+ bThru:['首都高','首都高','Shuto'],lgThru:['首都高','首都高','Shuto'],lgBackG:['去终点','目的地へ','To place'],
  sVia:['走首都高，经 {r}，到 <b>{x}</b> 下','首都高：{r}を経由し<b>{x}</b>で降りる','Shuto via {r}, off at <b>{x}</b>'],
  sRoad:['走一般道路去 <b>{h}</b>','一般道で<b>{h}</b>へ','Take surface streets to <b>{h}</b>'],
- distR:['一般道路 km','一般道 km','km on streets'],distV:['首都高上行驶 km','首都高の走行距離 km','km on the Shuto'],
+ distR:['km 一般道路','km 一般道','km on streets'],distV:['km 首都高','km 首都高','km on the Shuto'],
  viaNone:['从这里去不适合走首都高，选「一般道路」吧。','ここからは首都高を使うルートがありません。「一般道」を選んでください。','No sensible Shuto route from here. Choose Streets.'],
  altInV:['离你 {a} km · 首都高 {b} km','直線 {a} km・首都高 {b} km','{a} km away · {b} km on the Shuto'],altOutV:['¥{y} · 首都高 {a} km · 离终点 {b} km','¥{y}・首都高 {a} km・目的地まで {b} km','¥{y} · {a} km on the Shuto · {b} km from the place'],
  altOutLG:['¥{y} · 绕完再开 {a} km · 离终点 {b} km','¥{y}・一周後 {a} km・目的地まで {b} km','¥{y} · {a} km after the lap · {b} km from the place'],
@@ -388,7 +424,7 @@ const T={
  locWait:['拿到你的位置后，这里会显示路线。','現在地が分かると、ここにルートが表示されます。','Your route appears here once your location is known.'],
  ago0:['刚刚更新','たった今','just now'],ago:['{m} 分钟前更新','{m}分前に更新','{m} min ago'],old:['上次的位置','前回の位置','last known position'],
  locate:['我的位置','現在地','My location'],
- relocate:['更新位置','現在地を更新','Update location'],
+ relocate:['更新位置','現在地を更新','Update'],
  locating:['正在定位…','現在地を取得中…','Locating…'],
  hRoute:['路线','ルート','Route'],
  tabRing:['环线','環状線','Rings'],tabCourse:['JDM 经典','JDM定番','JDM classics'],tabSp:['自选地点','地点を選ぶ','Pick places'],
@@ -397,7 +433,7 @@ const T={
  spKm:['从上高速到下高速 {k} km，数字是经过的顺序','入口から出口まで{k} km。数字は回る順番','{k} km from entrance to exit; the numbers show the order'],
  spFar:['这几个地点接不成一条路线，去掉一个再试','この組み合わせではルートを作れません。1つ外してみてください','These places can’t be joined into one route. Untick one and try again'],
  bVia:['途经','経由','Via'],
- lgGo:['去程','行き','Outbound'],lgLap:['一圈','一周','The lap'],lgVia:['途经地点','経由区間','Between places'],lgBack:['回程','帰り','Way home'],
+ lgGo:['去程','行き','Outbound'],lgLap:['一圈','一周','The lap'],lgVia:['途经地点','経由区間','Places'],lgBack:['回程','帰り','Way home'],
  sp2:['上首都高{v}，到 <b>{p}</b>','首都高に乗り{v}、<b>{p}</b>へ','Get on{v} to <b>{p}</b>'],
  sp3:['{v}到 <b>{p}</b>','{v}<b>{p}</b>へ','{v}on to <b>{p}</b>'],
  spVia:['走 {r}，','{r}を通って','{r}, '],
@@ -408,14 +444,14 @@ const T={
  hDir:['方向','方向','Direction'],
  veh:['车型（算过路费）','車種（料金計算）','Vehicle (for tolls)'],
  vehN:['普通车','普通車','Standard car'],vehK:['轻自动车・二轮','軽自動車・二輪','Kei car / motorcycle'],
+ optT:['车型和出口','車種と出口','Car and exit'],
  xmode:['出口选法','出口の選び方','Exit choice'],
- xBest:['综合（费用＋回程）','総合（料金＋帰り道）','Balanced (toll + way home)'],xFirst:['绕完后第一个出口','一周後の最初の出口','First exit after the lap'],
+ xBest:['综合（费用＋回程）','総合（料金＋帰り道）','Balanced'],xFirst:['绕完后第一个出口','一周後の最初の出口','First exit after the lap'],
  loading:['正在加载首都高路网…','首都高の道路データを読み込み中…','Loading the Shuto network…'],
  loadKB:['路网数据加载中… {a}','道路データ読み込み中… {a}','Loading road data… {a}'],
  loadFail:['路网数据加载失败，请刷新重试','道路データを読み込めませんでした。再読み込みしてください','Couldn’t load the road data. Please reload.'],
  mapAria:['首都高路网与规划路线','首都高の路線図とルート','Shuto network and planned route'],
  mapSec:['路线地图','ルート地図','Route map'],
- tip:['拖动平移，滚轮或双指缩放','ドラッグで移動、ホイールやピンチで拡大縮小','Drag to pan, scroll or pinch to zoom'],
  zin:['放大','拡大','Zoom in'],zout:['缩小','縮小','Zoom out'],zfit:['显示整条路线','ルート全体を表示','Show whole route'],
  dirCcw:['内回り','内回り','Inner loop'],dirCw:['外回り','外回り','Outer loop'],
  ccw:['逆时针','反時計回り','Anticlockwise'],cw:['顺时针','時計回り','Clockwise'],
@@ -434,9 +470,9 @@ const T={
  notFound:['你附近找不到能接上所选路线的首都高入口，换条路线试试。','現在地の近くには、選んだルートにつながる入口が見つかりません。ルートを変えてみてください。','No Shuto entrance near you connects to the chosen route. Try another route.'],
  bIn:['上高速','入口','On'],bLoop:['跑一圈','一周','Lap'],bOut:['下高速','出口','Off'],
  lapOf:['{l}一圈','{l}を一周','one lap of {l}'],
- fee:['ETC 过路费（估）','ETC料金（目安）','ETC toll (est.)'],
- dist:['首都高上行驶 km','首都高の走行距離 km','km on the Shuto'],
- mins:['全程分钟（畅通时）','所要時間・分（渋滞なし）','minutes, free-flowing'],
+ fee:['过路费（估）','料金（目安）','Toll (est.)'],
+ dist:['km 首都高','km 首都高','km on the Shuto'],
+ mins:['分钟，不堵车','分・渋滞なし','min, no jams'],
  s1:['从<b>{h}</b>开到 <b>{i}</b>','<b>{h}</b>から<b>{i}</b>へ','Drive from <b>{h}</b> to <b>{i}</b>'],
  line:['直线 {k} km','直線 {k} km','{k} km as the crow flies'],
  s2:['上首都高{v}，汇入 {l} {d}','首都高に乗り{v}、{l}に合流（{d}）','Get on{v} and join {l}, {d}'],
@@ -472,7 +508,7 @@ const T={
  i4:['路网来自 OpenStreetMap（{d} 下载）。已手动排除：新富町出口（2026-10-18 废止）、銀座入口內回り（2026-10-18 起封闭约 3 年）、八重洲线和 KK 线（2025-04 封闭）。夜间施工和临时封路以{a}为准。','道路データはOpenStreetMap（{d}取得）。手動で除外：新富町出口（2026-10-18廃止）、銀座入口の内回り（2026-10-18から約3年閉鎖）、八重洲線とKK線（2025年4月閉鎖）。夜間工事や臨時の通行止めは{a}で確認してください。','Road data from OpenStreetMap (downloaded {d}). Removed by hand: Shintomicho exit (abolished 2026-10-18), the Ginza entrance to the inner loop (closed for about 3 years from 2026-10-18), and the Yaesu and KK lines (closed April 2025). For night works and temporary closures see {a}.'],
  i4a:['首都高交通规制信息','首都高の交通規制情報','Shutoko traffic restrictions'],
  i5:['开车时别操作手机，出发前设好导航。','運転中はスマホを操作せず、出発前にナビを設定してください。','Don’t handle your phone while driving; set up navigation before you leave.'],
- paOpt:['途中进 {p} 停一下：导航带你开进 PA，到了自动暂停，出发时点「继续导航」（PA 在收费区内，不算下高速）','途中で{p}に寄る：ナビがPAの中まで案内し、着いたら一時停止します。出発するときは「ナビを再開」を押してください（PAは料金所の内側なので降りたことにはなりません）','Stop at {p}: navigation takes you into the PA and pauses there; tap Resume when you leave (PAs are inside the toll area, so it doesn’t count as leaving)'],
+ paOpt:['途中进 {p} 停一下（到了导航自动暂停，不算下高速）','途中で{p}に寄る（着くとナビが一時停止。降りた扱いにはなりません）','Stop at {p} (navigation pauses there; it doesn’t count as leaving)'],
  lang:['语言','言語','Language'],
  toNight:['切换到黑夜模式','夜モードに切り替え','Switch to night mode'],toDay:['切换到白天模式','昼モードに切り替え','Switch to day mode'],
  // in-page navigation
@@ -526,7 +562,7 @@ const T={
  pzT:['导航在 {p} 暂停了（{h}）','ナビは{p}で一時停止中です（{h}）','Navigation is paused at {p} ({h})'],pzNo:['结束这次导航','このナビを終了','End this trip'],
  saySpot:['{d}后到{p}。','{d}先、{p}です。','{p} in {d}.'],
  lapProg:['一圈 {a} / {b} km','周回 {a} / {b} km','Lap {a} / {b} km'],
- remain:['剩 {k} km · 约 {m} 分','残り {k} km・約{m}分','{k} km · about {m} min left'],
+ remain:['{m} 分 · {k} km · {e} 到','{m}分・{k} km・{e}着','{m} min · {k} km · {e}'],
  waitGps:['等待 GPS…','GPSを待っています…','Waiting for GPS…'],
  tunnel:['没有 GPS（隧道里很正常）：按车速推算位置','GPSなし（トンネルでは普通）：速度から位置を推定中','No GPS (normal in tunnels): estimating from speed'],
  weak:['GPS 信号弱','GPS信号が弱い','Weak GPS'],
@@ -575,7 +611,7 @@ const T={
  toRoute:['开到地图上的路线上就开始逐个路口提示','地図のルートに乗ると交差点ごとに案内します','Get onto the route on the map and turn-by-turn starts'],
  attr:['道路 © OpenStreetMap 贡献者 · 交通规制：JARTIC 数据加工','道路 © OpenStreetMap 貢献者・交通規制：JARTICのデータを加工','Roads © OpenStreetMap contributors · regulations: processed JARTIC data'],
  fixMap:['报告地图错误','地図の誤りを報告','Report a map error'],
- bmA:['底图','背景地図','Basemap'],
+ attrS:['规制 JARTIC 加工','規制 JARTIC加工','JARTIC (processed)'],
 };
 const t=(k,v)=>{const a=T[k]||[k];let s=a[LI]??a[0];if(v)for(const a in v)s=s.split('{'+a+'}').join(v[a]);return s};
 // route names and hints per language
@@ -993,7 +1029,7 @@ function render(){
  res.querySelectorAll('[data-ext]').forEach(li=>li.onclick=()=>{S.ext=+li.dataset.ext;save();render()});
  if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast(t('copied'))}catch(e){toast(t('copyFail'))}};
  const dk=$('dock');dk.hidden=false;
- dk.innerHTML=`<div><b>¥${ex.y.toLocaleString()}</b><small>${esc(inN)} → ${esc(outN)}</small></div>`+
+ dk.innerHTML=`<div><b>¥${ex.y.toLocaleString()}<em id="dockMin">${esc(t('howT',{m:minutes}))}</em></b><small>${esc(inN)} → ${esc(outN)}</small></div>`+
   (ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('dockGo'))}</a>`:`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
  for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=goNav;
  $('simBtn').onclick=()=>navStart(true);
@@ -1020,7 +1056,7 @@ function renderRoad(open){
   <p>${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a></p><p>${esc(t('i5'))}</p></div>`)}</div>`;
  {const d=res.querySelectorAll('details');if(d.length===open.length)d.forEach((x,i)=>x.open=open[i])}
  const dk=$('dock');dk.hidden=false;
- dk.innerHTML=`<div><b>¥0</b><small>→ ${esc(h)}</small></div>`+(ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a ${open1}>${esc(t('dockGo'))}</a>`:`<a href="${esc(c.bk)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
+ dk.innerHTML=`<div><b>¥0<em id="dockMin">${esc(t('howT',{m:Math.max(1,Math.round(DETOUR*ds/SURF/60))}))}</em></b><small>→ ${esc(h)}</small></div>`+(ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a ${open1}>${esc(t('dockGo'))}</a>`:`<a href="${esc(c.bk)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
  for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=goNav;
  $('simBtn').onclick=()=>navStart(true);
  drawRoute();surfPlan(c);howTimes();
@@ -1029,6 +1065,7 @@ function renderRoad(open){
 // router as the route itself; done again only for another place or after a kilometre or so
 let HT={k:''};
 function howSet(k,s,y){if(!HT.k.startsWith(S.goal+','))return;HT[k]=Math.max(1,Math.round(s/60));if(y)HT.y=y;syncHow()}
+const lapK=()=>[S.loop,S.dir,S.spots,S.pa,S.xmode].join('|');
 async function howTimes(){
  if(NV||!goalP()||!S.place||!D)return;const O=meP(),H=goalP(),k=[S.goal,S.veh,O[0].toFixed(2),O[1].toFixed(2)].join();if(HT.k===k){syncHow();return}
  HT={k};syncHow();const h=HT;await exitLoad();if(HT!==h||!S.place)return;const fix={lat:O[0],lon:O[1],hd:null},v=planWith({mode:'via'}),R=v&&routeOfPlan(v);
@@ -1036,14 +1073,15 @@ async function howTimes(){
  if(r&&!h.road)h.road=Math.max(1,Math.round(r.time/60));if(a&&c&&!h.via){h.via=Math.max(1,Math.round((a.time+c.time)/60+R.len/EXP/60));h.y=v.ex.y}syncHow();
 }
 // after the plan is on screen: the street legs, their length and time, and what to expect on the way
+const minSet=s=>{const m=Math.max(1,Math.round(s/60));$('minT').textContent=m;if($('dockMin'))$('dockMin').textContent=t('howT',{m})};
 async function surfPlan(c){
  if(c.road){const L=await ownLeg(2,{lat:c.O[0],lon:c.O[1],hd:null},RZ(c.O),c.H).catch(()=>null);if(cur!==c||!L)return;await camsOn(L);if(cur!==c)return;c.sC=L;
-  const e=$('sC');if(e)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))});if($('minT')){$('minT').textContent=Math.max(1,Math.round(L.time/60));$('kmR').textContent=km(L.len)}howSet('road',L.time);onWay([L]);if(!NV)drawRoute();return}
+  const e=$('sC');if(e)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))});if($('minT')){minSet(L.time);$('kmR').textContent=km(L.len)}howSet('road',L.time);onWay([L]);if(!NV)drawRoute();return}
  const R=routeOfPlan(c);if(!R)return;c.R=R;const fix={lat:c.O[0],lon:c.O[1],hd:null},put=(id,L)=>{const e=$(id);if(e&&L)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))})};
  const [A,C]=await Promise.all([ownLeg(0,fix,R,c.H).catch(()=>null),ownLeg(2,null,R,c.H).catch(()=>null)]);if(cur!==c)return;
  await Promise.all([R,A,C].map(x=>x&&camsOn(x)));if(cur!==c)return;
  c.sA=A;c.sC=C;put('sA',A);put('sC',C);
- if(A&&C&&$('minT')){const s=A.time+C.time+R.len/EXP;$('minT').textContent=Math.round(s/60);if(c.via)howSet('via',s,c.ex.y)}
+ if(A&&C&&$('minT')){const s=A.time+C.time+R.len/EXP;minSet(s);if(c.via)howSet('via',s,c.ex.y);else if(S.goal&&HT.k.startsWith(S.goal+',')){HT.lap={k:lapK(),m:Math.round(s/60),y:c.ex.y};syncHow()}}
  onWay([R,A,C]);
  if(!NV)drawRoute();
 }
@@ -1086,12 +1124,14 @@ function marker(p,label,cls){
 // marker names: right of the marker, else left, below or above, else not shown at this zoom
 let lbK='';
 function labelSync(k,rot){
- const key=k.toPrecision(3)+'|'+Math.round(rot/6)+'|'+gMark.childElementCount;if(key===lbK)return;lbK=key;
+ const key=k.toPrecision(3)+'|'+Math.round(rot/6)+'|'+gMark.childElementCount+(NV?'':'|'+Math.round(view.x/k/16)+'|'+Math.round(view.y/k/16));if(key===lbK)return;lbK=key;
  const M=[...gMark.querySelectorAll('g[data-p]')].sort((a,b)=>a.dataset.p-b.dataset.p),a=-rot*Math.PI/180,c=Math.cos(a)/k,s=Math.sin(a)/k;
  const at=M.map(g=>[g.dataset.x*c-g.dataset.y*s,g.dataset.x*s+g.dataset.y*c]),box=at.map(([x,y])=>[x-10,y-10,x+10,y+10]);
+ const [W,Hh]=size(),ox=view.x/k,oy=view.y/k,sr=svg.getBoundingClientRect(),ch=NV?[]:[...document.querySelectorAll('.legend,.mapbtn')].map(e=>e.getBoundingClientRect()).filter(q=>q.width).map(q=>[q.left-sr.left-3,q.top-sr.top-3,q.right-sr.left+3,q.bottom-sr.top+3]);
  M.forEach((g,i)=>{const e=g.querySelector('.lb');if(!e)return;const w=+g.dataset.w,[x,y]=at[i];
   const hit=r=>box.some((b,j)=>j!==i&&r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);
-  const opt=[[15,5,'start',[x+13,y-9,x+17+w,y+9]],[-15,5,'end',[x-17-w,y-9,x-13,y+9]],[0,27,'middle',[x-w/2,y+13,x+w/2,y+31]],[0,-17,'middle',[x-w/2,y-31,x+w/2,y-13]]].find(o=>!hit(o[3]));
+  const out=r=>{if(NV)return false;const a=r[0]-ox,b=r[1]-oy,c=r[2]-ox,d=r[3]-oy;return a<4||b<4||c>W-4||d>Hh-(MNAR.matches?20:4)||ch.some(q=>a<q[2]&&c>q[0]&&b<q[3]&&d>q[1])};
+  const os=[[15,5,'start',[x+13,y-9,x+17+w,y+9]],[-15,5,'end',[x-17-w,y-9,x-13,y+9]],[0,27,'middle',[x-w/2,y+13,x+w/2,y+31]],[0,-17,'middle',[x-w/2,y-31,x+w/2,y-13]],[11,23,'start',[x+10,y+9,x+13+w,y+27]],[11,-12,'start',[x+10,y-26,x+13+w,y-8]],[-11,23,'end',[x-13-w,y+9,x-10,y+27]],[-11,-12,'end',[x-13-w,y-26,x-10,y-8]]],opt=os.find(o=>!hit(o[3])&&!out(o[3]))||os.find(o=>!hit(o[3]));
   e.style.display=opt?'':'none';if(opt){e.setAttribute('x',opt[0]);e.setAttribute('y',opt[1]);e.setAttribute('text-anchor',opt[2]);box.push(opt[3])}});
 }
 /* Route lines: one colour per leg (blue out, orange the drive itself, purple back) with arrows along them.
@@ -1284,9 +1324,10 @@ function fit(){
  else if(MODE()==='lap'&&LOOPS[S.loop+'_'+S.dir])for(const ei of LOOPS[S.loop+'_'+S.dir].e)pts.push(...E[ei].pts);
  else pts=N.filter(p=>p[0]>35.4&&p[0]<35.75&&p[1]>139.6&&p[1]<139.85);
  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const p of pts){const q=PX(p[0],p[1]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
- const pad=0.1,w=Math.max(x1-x0,(y1-y0)*W/Hh)*(1+2*pad)+400;
- view={x:(x0+x1)/2-w/2,y:(y0+y1)/2-w*Hh/W/2,w};place();
+ const nw=MNAR.matches,l=28,r=nw?66:72,tp=(cur&&!$('legend').hidden?$('legend').offsetHeight:nw?26:34)+(nw?24:28),b=nw?48:40,iw=W-l-r,ih=Hh-tp-b,k=Math.max((x1-x0)/iw,(y1-y0)/ih,400/W)*1.04;
+ view={x:(x0+x1)/2-(l+iw/2)*k,y:(y0+y1)/2-(tp+ih/2)*k,w:k*W};place();
 }
+const MNAR=matchMedia('(max-width:639px),(max-width:900px) and (min-height:521px)');
 let MAPT=false;                                         // the map was moved by hand: leave it where it is
 function zoomAt(f,cx,cy){MAPT=true;const [W]=size();const mx=view.x+cx/W*view.w,my=view.y+cy/W*view.w;view.w=Math.max(300,Math.min(150000,view.w*f));view.x=mx-cx/W*view.w;view.y=my-cy/W*view.w;place()}
 $('zin').onclick=()=>{if(!view)return;const [W,Hh]=size();zoomAt(0.6,W/2,Hh/2)};
@@ -1301,7 +1342,8 @@ svg.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||!view)return;co
  else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=svg.getBoundingClientRect();moved+=10;if(pinch){zoomAt(pinch/d,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}pinch=d}});
 const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-const ro=new ResizeObserver(()=>place());ro.observe(svg);
+// another size (phone turned, window dragged): the whole route again, unless the map was moved by hand
+let roK='';const ro=new ResizeObserver(()=>{const k=size().map(Math.round).join(),ch=roK&&k!==roK;roK=k;if(ch&&view&&NV)navZoom(NV.phase);if(ch&&view&&!NV&&!MAPT)fit();else place()});ro.observe(svg);
 
 /* ---------- live location ---------- */
 // The drive always starts and ends where you are: the page asks for the position when it opens, again when it comes back
@@ -1980,6 +2022,7 @@ function navFrame(ts){
  if(ts-NV.last<66)return;NV.last=ts;
  navTick();
 }
+const MLAND=matchMedia('(min-width:640px) and (max-height:520px)');
 function navTick(){
  const R=NV.R,now=Date.now(),g=NV.gps;let x,y,hd=null;
  NV.dr=false;
@@ -1999,7 +2042,7 @@ function navTick(){
  else[x,y]=PX(NV.org[0],NV.org[1]);                 // no fix yet: where the drive starts
  NV.car=[x,y];NV.hd=hd;
  if(hd!=null)NV.rot=NV.rot==null?hd:(NV.rot+adiff(hd,NV.rot)*0.3+360)%360;
- if(NV.follow){const [W,Hh]=size(),vh=view.w*Hh/W;view.x=x-view.w/2;view.y=y-vh*(navRot()?0.64:0.5)}
+ if(NV.follow){const [W,Hh]=size(),vh=view.w*Hh/W;view.x=x-view.w*(MLAND.matches?.5+182/W:.5);view.y=y-vh*(navRot()?0.64:0.5)}
  drawCar();navRem();place();navBanner();navAlerts();navSpeak();
 }
 const legR=()=>NV.phase===1?NV.R:NV.phase===0?NV.A:NV.C;
@@ -2075,7 +2118,6 @@ function navBanner(){
  setH('nvIco',ico);setT('nvD',d);setT('nvI',main);setT('nvNext',next);setH('nvGm',gm);
  // bottom: where you are, lap progress, what is left
  const street=()=>{let n='';for(const r of L.roads){if(r.s>s+5)break;if(r.nm)n=r.nm}return n};
- setT('nvRoad',NV.left?t('leftShuto'):NV.paused?paName(NV.paused.n):NV.phase===1?curRoad():(on&&stName2(street()))||(NV.phase?tG('ph2',{h:NV.homeName}):t('ph0')));
  const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
  $('nvBarW').hidden=!lap;let lt='';
  if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t(S.loop==='SP'?'tourProg':'lapProg',{a:km(dn),b:km(tot)})}
@@ -2083,7 +2125,9 @@ function navBanner(){
  if(NV.phase===0){const q=PX(NV.ent[0],NV.ent[1]),a=on?L.len-s:c?Math.hypot(q[0]-c[0],q[1]-c[1])*DETOUR:0;rk=a+R.len+cl;rm=lt1(NV.A,a)+R.len/EXP+lt1(NV.C,cl)}
  else if(NV.phase===1){rk=R.len-s+cl;rm=(R.len-s)/EXP+lt1(NV.C,cl)}
  else{const a=on?L.len-s:c?Math.hypot(hq[0]-c[0],hq[1]-c[1])*DETOUR:0;rk=a;rm=lt1(NV.C,a)}
- setT('nvRem',(lt?lt+' · ':'')+(NV.arrived?'':t('remain',{k:km(rk),m:Math.max(1,Math.round(rm/60))})));
+ setT('nvRoad',(NV.left?t('leftShuto'):NV.paused?paName(NV.paused.n):NV.phase===1?curRoad():(on&&stName2(street()))||(NV.phase?tG('ph2',{h:NV.homeName}):t('ph0')))+(lt?' · '+lt:''));
+ const eta=new Date(Date.now()+rm*1000);
+ setT('nvRem',NV.arrived?'':t('remain',{k:km(rk),m:Math.max(1,Math.round(rm/60)),e:eta.getHours()+':'+String(eta.getMinutes()).padStart(2,'0')}));
  let bd='',warn=false;const now=Date.now();
  if(NV.sim)bd=t('simB',{n:NV.mult})+(NV.dr?' · '+t('tunnel'):'');
  else if(NV.err){bd=t(NV.err);warn=true}
@@ -2146,7 +2190,7 @@ function navSpeak(){
 }
 function navLabels(){
  $('nvCenter').textContent=t('recenter');$('nvEnd').textContent=t('endNav');
- $('nvAttr').innerHTML=`${bmOn?`${esc(t('bmA'))} <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles · `:''}${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a>`;
+ $('nvAttr').textContent=(bmOn?'OpenFreeMap © OpenMapTiles ':'')+'© OpenStreetMap · '+t('attrS');
  const v=$('nvVoice'),lb=t(S.voice?'voiceOn':'voiceOff');v.setAttribute('aria-pressed',S.voice);v.setAttribute('aria-label',lb);v.title=lb;
  v.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${S.voice?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
  if(NV)NV.shown={};
@@ -2194,13 +2238,13 @@ function miniPath(k){
  const L=LOOPS[k+'_ccw']||LOOPS[k+'_cw'];if(!L)return'';
  const pts=[];for(const ei of L.e)for(const p of E[ei].pts)pts.push(PX(p[0],p[1]));
  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const [x,y] of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
- const s=Math.min(116/(x1-x0||1),46/(y1-y0||1)),ox=(120-(x1-x0)*s)/2,oy=(50-(y1-y0)*s)/2;
+ const s=Math.min(45/(x1-x0||1),45/(y1-y0||1)),ox=(50-(x1-x0)*s)/2,oy=(50-(y1-y0)*s)/2;
  const step=Math.max(1,Math.floor(pts.length/240));
  return pts.filter((p,i)=>i%step===0).map(([x,y],i)=>(i?'L':'M')+((x-x0)*s+ox).toFixed(1)+' '+((y-y0)*s+oy).toFixed(1)).join('')+'Z';
 }
 function cardsHtml(keys){
  return keys.map(k=>{const L=LOOPS&&(LOOPS[k+'_ccw']||LOOPS[k+'_cw']);const len=L?Math.round(L.len/1000):'';
-  return`<button class="card" data-v="${k}" aria-pressed="${S.loop===k}"><svg viewBox="0 0 120 50" aria-hidden="true">${L?`<path d="${miniPath(k)}"/>`:''}</svg><b>${esc(loopName(k))}</b><small>${esc(RT[k].s[LI]+(len?t('lenAbout',{k:len}):''))}</small></button>`}).join('');
+  return`<button class="card" data-v="${k}" aria-pressed="${S.loop===k}"><svg viewBox="0 0 50 50" aria-hidden="true">${L?`<path d="${miniPath(k)}"/>`:''}</svg><b>${esc(loopName(k))}</b><small>${esc(RT[k].s[LI]+(len?t('lenAbout',{k:len}):''))}</small></button>`}).join('');
 }
 const groupOf=l=>l==='SP'?'sp':COURSE(l)?'course':'ring',LASTL={ring:'C1',course:'RB',sp:'SP'};
 $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(groupOf(S.loop)===b.dataset.g)return;LASTL[groupOf(S.loop)]=S.loop;S.loop=LASTL[b.dataset.g];S.ent=null;S.ext=null;syncCtl();save();render();fit()});
@@ -2215,10 +2259,11 @@ function syncSpots(){
  $('spots').querySelectorAll('.spot').forEach(b=>{const on=S.spots.includes(b.dataset.id);b.setAttribute('aria-checked',on);b.querySelector('i').textContent=on?no.get(b.dataset.id)||'✓':''});
  $('spInfo').textContent=cur&&cur.sp?t('spKm',{k:km(cur.en.ap+cur.L.len+cur.ex.after)}):'';$('spClear').hidden=!S.spots.length;
 }
+const PIC={AKB:'M18.5 3 7 18h8l-2 11L25 13h-8Z',SNN:'M3 22h26M8.5 22a7.5 7.5 0 0 1 15 0M16 5v5M5.5 10.5l3.4 3.4M26.5 10.5l-3.4 3.4M9 27h14',ODB:'M3 23h26M9.5 27V8M22.5 27V8M3 19c4-1 6-6 6.500-10 2 9 11 9 13 0 .5 4 2.500 9 6.500 10M16 16v7',WKS:'M16 13.500V29M16 12V2.500M17.200 14l8 5M14.800 14l-8 5M12 29h8',TWR:'M16 2.500V8M16 8c-.6 8-3.500 14-8 21M16 8c.6 8 3.500 14 8 21M13.500 16.500h5M11 23h10'};
 const IPIN='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28.5S6.5 19.4 6.5 12.8a9.5 9.5 0 0 1 19 0C25.5 19.4 16 28.5 16 28.5Z"/><circle cx="16" cy="12.8" r="3.2"/></svg>',
  IRET='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M9 3.5v6.5h6.5"/></svg>';
 function buildGoals(){
- $('goals').innerHTML=['',...Object.keys(MEETS)].map(id=>`<button class="dir" role="radio" data-id="${id}">${id?IPIN:IRET}<div><span>${esc(id?meetN(id):t('goal0'))}</span><small>${esc(id?MEETS[id].s[LI]:t('goal0s'))}</small></div></button>`).join('');
+ $('goals').innerHTML=['',...Object.keys(MEETS)].map(id=>`<button class="dir" role="radio" data-id="${id}">${PIC[id]?IRET.replace(/<path.*(?=<\/svg>)/,`<path d="${PIC[id]}"/>`):id?IPIN:IRET}<div><span>${esc(id?meetN(id):t('goal0'))}</span><small>${esc(id?MEETS[id].s[LI]:t('goal0s'))}</small></div></button>`).join('');
  $('hows').innerHTML=[['road','howRoad'],['via','howVia'],['lap','howLap']].map(([k,x])=>`<button role="radio" data-id="${k}">${esc(t(x))}<small></small></button>`).join('');
  const pick=(k,b)=>()=>{if(S[k]===b.dataset.id)return;S[k]=b.dataset.id;S.ent=null;S.ext=null;syncCtl();save();render();fit()};
  $('goals').querySelectorAll('button').forEach(b=>b.onclick=pick('goal',b));$('hows').querySelectorAll('button').forEach(b=>b.onclick=pick('how',b));
@@ -2226,11 +2271,11 @@ function buildGoals(){
 function syncGoals(){
  if(!MEETS[S.goal])S.goal='';if(!['road','via','lap'].includes(S.how))S.how='road';const md=MODE();
  for(const [id,k] of [['goals','goal'],['hows','how']])$(id).querySelectorAll('button').forEach(b=>{const on=b.dataset.id===S[k];b.setAttribute('aria-checked',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-selected',on)});
- $('howBox').hidden=!S.goal;$('lapBox').hidden=md!=='lap';$('row2').hidden=md==='road';$('xmLab').hidden=md!=='lap';syncHow();
+ $('howBox').hidden=!S.goal;$('lapBox').hidden=md!=='lap';$('optBox').hidden=md==='road';$('xmLab').hidden=md!=='lap';syncHow();
 }
 function syncHow(){
  const h=S.goal&&HT.k.startsWith(S.goal+',')?HT:{},m=v=>v?t('howT',{m:v}):'';
- $('hows').querySelectorAll('button').forEach(b=>{const k=b.dataset.id;b.querySelector('small').textContent=k==='road'?m(h.road)||t('howRoadS'):k==='via'?h.via?m(h.via)+' · ¥'+h.y.toLocaleString():t('howViaS'):t('howLapS')});
+ $('hows').querySelectorAll('button').forEach(b=>{const k=b.dataset.id;b.querySelector('small').textContent=k==='road'?m(h.road)||t('howRoadS'):k==='via'?h.via?m(h.via)+' · ¥'+h.y.toLocaleString():t('howViaS'):h.lap&&h.lap.k===lapK()?m(h.lap.m)+' · ¥'+h.lap.y.toLocaleString():t('howLapS')});
 }
 function buildCards(){
  buildGoals();
@@ -2238,8 +2283,9 @@ function buildCards(){
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{S.loop=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
 }
 $('dirs').querySelectorAll('.dir').forEach(b=>b.onclick=()=>{S.dir=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
-$('veh').onchange=e=>{S.veh=e.target.value;save();render()};
-$('xmode').onchange=e=>{S.xmode=e.target.value;S.ext=null;save();render()};
+const optSync=()=>{$('optNow').textContent=t(S.veh==='k'?'vehK':'vehN')+(MODE()==='lap'?' · '+t(S.xmode==='first'?'xFirst':'xBest'):'')};
+$('veh').onchange=e=>{S.veh=e.target.value;optSync();save();render()};
+$('xmode').onchange=e=>{S.xmode=e.target.value;optSync();S.ext=null;save();render()};
 $('usePa').onchange=e=>{S.pa=e.target.checked;save();render()};
 function syncCtl(){
  if(!RT[S.loop])S.loop='C1';S.spots=Array.isArray(S.spots)?S.spots.filter(i=>SPOTS[i]):[];syncGoals();
@@ -2250,7 +2296,7 @@ function syncCtl(){
   b.querySelector('span').textContent=dirName(S.loop,v);b.querySelector('small').textContent=dirHint(S.loop,v)});
  const pa=LOOPS&&LOOPS[S.loop+'_'+S.dir]?LOOPS[S.loop+'_'+S.dir].pa:[];
  $('paRow').hidden=!pa.length;$('usePa').checked=S.pa;$('paTxt').textContent=t('paOpt',{p:pa.map(p=>paName(p[0])).join(t('sep'))});
- $('veh').value=S.veh;$('xmode').value=S.xmode;
+ $('veh').value=S.veh;$('xmode').value=S.xmode;optSync();
  syncPlace();
 }
 function setLang(l){
@@ -2261,7 +2307,6 @@ function setLang(l){
  $('lang').setAttribute('aria-label',t('lang'));themeIcons();
  $('ctl').setAttribute('aria-label',t('ctl'));svg.setAttribute('aria-label',t('mapAria'));svg.parentElement.setAttribute('aria-label',t('mapSec'));
  $('zin').setAttribute('aria-label',t('zin'));$('zout').setAttribute('aria-label',t('zout'));$('zfit').setAttribute('aria-label',t('zfit'));$('mloc').setAttribute('aria-label',t('locate'));
- $('maptip').textContent=t('tip');
  if(bmMap&&bmMap.isStyleLoaded())bmLook(bmMap);
  $('veh').options[0].textContent=t('vehN');$('veh').options[1].textContent=t('vehK');
  $('xmode').options[0].textContent=t('xBest');$('xmode').options[1].textContent=t('xFirst');
