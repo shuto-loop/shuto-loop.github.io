@@ -220,6 +220,10 @@ body.navon #map{cursor:default}
 .nvnext:empty{display:none}
 .nvgm{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:10px;background:#fff;color:var(--sign);font-weight:800;text-decoration:none}
 .nvgmw{grid-column:1/-1}
+.nvgm.cont{width:100%;border:0;background:var(--acc);color:#fff;font-size:19px;min-height:58px;cursor:pointer}
+.pz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;width:min(560px,calc(100% - 20px));background:var(--panel);border:3px solid var(--acc);border-radius:16px;padding:14px;box-shadow:0 8px 30px #0006}
+.pz b{display:block;font-size:17px;line-height:1.35;margin-bottom:10px}
+.pz .go{margin:0 0 8px}
 .nvlane{grid-column:1/-1;display:flex;gap:4px;justify-content:center;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff59}
 .nvlane[hidden]{display:none}
 .nvlane span{width:36px;height:40px;border-radius:7px;background:#ffffff1f;display:grid;place-items:center;color:#ffffff70}
@@ -307,6 +311,7 @@ body.navon #map{cursor:default}
 </main>
 <div class="dock" id="dock" hidden></div>
 <div class="toast" id="toast"></div>
+<div class="pz" id="pz" role="alertdialog" aria-labelledby="pzT" hidden><b id="pzT"></b><button class="go" id="pzGo"></button><div class="btns"><button id="pzNo"></button></div></div>
 <div id="nav" hidden>
  <div class="nvtop" role="status" aria-live="polite"><div class="in">
   <div class="nvico" id="nvIco" aria-hidden="true"></div><div class="nvd" id="nvD"></div><div class="nvi" id="nvI"></div>
@@ -369,7 +374,7 @@ const T={
  sp2:['上首都高{v}，到 <b>{p}</b>','首都高に乗り{v}、<b>{p}</b>へ','Get on{v} to <b>{p}</b>'],
  sp3:['{v}到 <b>{p}</b>','{v}<b>{p}</b>へ','{v}on to <b>{p}</b>'],
  spVia:['走 {r}，','{r}を通って','{r}, '],
- spPa:['，可以停车休息','（休憩できます）',', where you can stop'],
+ spPa:['，停车休息（导航会暂停）','（休憩・ナビは一時停止）',', to stop (navigation pauses)'],
  spGm:['谷歌地图版只保证经过这 {n} 个点，点和点之间的走法由谷歌决定，可能和这里画的不同。手机浏览器打开时谷歌最多认 3 个途经点。','Googleマップ版はこの{n}か所を通ることだけを指定します。間の道はGoogleが決めるので、ここの線と違うことがあります。スマホのブラウザで開くと経由地は3つまでです。','The Google Maps version only fixes these {n} stops; Google picks the roads in between, so it can differ from the line drawn here. Phone browsers keep at most 3 stops.'],
  gmSec:['用谷歌地图导航','Googleマップでナビ','Navigate with Google Maps'],
  navMore:['导航怎么工作','ナビについて','How navigation works'],
@@ -440,7 +445,7 @@ const T={
  i4:['路网来自 OpenStreetMap（{d} 下载）。已手动排除：新富町出口（2026-10-18 废止）、銀座入口內回り（2026-10-18 起封闭约 3 年）、八重洲线和 KK 线（2025-04 封闭）。夜间施工和临时封路以{a}为准。','道路データはOpenStreetMap（{d}取得）。手動で除外：新富町出口（2026-10-18廃止）、銀座入口の内回り（2026-10-18から約3年閉鎖）、八重洲線とKK線（2025年4月閉鎖）。夜間工事や臨時の通行止めは{a}で確認してください。','Road data from OpenStreetMap (downloaded {d}). Removed by hand: Shintomicho exit (abolished 2026-10-18), the Ginza entrance to the inner loop (closed for about 3 years from 2026-10-18), and the Yaesu and KK lines (closed April 2025). For night works and temporary closures see {a}.'],
  i4a:['首都高交通规制信息','首都高の交通規制情報','Shutoko traffic restrictions'],
  i5:['开车时别操作手机，出发前设好导航。','運転中はスマホを操作せず、出発前にナビを設定してください。','Don’t handle your phone while driving; set up navigation before you leave.'],
- paOpt:['途中进 {p} 停一下（PA 在收费区内，进出不算下高速）','途中で{p}に寄る（PAは料金所の内側なので、出入りしても降りたことにはなりません）','Stop at {p} on the way (PAs are inside the toll area, so it doesn’t count as leaving)'],
+ paOpt:['途中进 {p} 停一下：导航带你开进 PA，到了自动暂停，出发时点「继续导航」（PA 在收费区内，不算下高速）','途中で{p}に寄る：ナビがPAの中まで案内し、着いたら一時停止します。出発するときは「ナビを再開」を押してください（PAは料金所の内側なので降りたことにはなりません）','Stop at {p}: navigation takes you into the PA and pauses there; tap Resume when you leave (PAs are inside the toll area, so it doesn’t count as leaving)'],
  lang:['语言','言語','Language'],
  toNight:['切换到黑夜模式','夜モードに切り替え','Switch to night mode'],toDay:['切换到白天模式','昼モードに切り替え','Switch to day mode'],
  // in-page navigation
@@ -473,7 +478,13 @@ const T={
  ph0:['开往入口','入口へ','To the entrance'],ph2:['回程','帰り道','Way home'],
  tourProg:['途经 {a} / {b} km','経由 {a} / {b} km','Tour {a} / {b} km'],
  paTo:['{s}，进 {p}','{s}、{p}へ入る','{s} into {p}'],
- inPa:['在 {p}。出发时按下一条提示走','{p}で休憩中。出発したら次の案内へ','At {p}. Follow the next instruction when you leave'],
+ inPa:['在 {p} 里，开出去就会接上路线','{p}の中です。出るとルートに戻ります','Inside {p}; the route picks up as you leave'],
+ paStopAt:['到 {p} 停车休息','{p}で休憩','stop at {p}'],
+ paHere:['已到 {p}，导航暂停','{p}に到着・ナビ一時停止中','At {p}. Navigation paused'],paWait:['休息好了，点「继续导航」接着走。','出発するときは「ナビを再開」を押してください。','Tap Resume when you are ready to go on.'],
+ navCont:['继续导航','ナビを再開','Resume navigation'],
+ sayPause:['已到{p}，导航暂停。出发时点继续导航。','{p}に到着しました。ナビを一時停止します。出発するときは再開を押してください。','You have arrived at {p}. Navigation is paused. Tap Resume when you leave.'],
+ sayCont:['继续导航。','ナビを再開します。','Resuming navigation.'],sayAuto:['已经离开{p}，继续导航。','{p}を出たので、ナビを再開します。','You have left {p}. Resuming navigation.'],
+ pzT:['导航在 {p} 暂停了（{h}）','ナビは{p}で一時停止中です（{h}）','Navigation is paused at {p} ({h})'],pzNo:['结束这次导航','このナビを終了','End this trip'],
  saySpot:['{d}后到{p}。','{d}先、{p}です。','{p} in {d}.'],
  lapProg:['一圈 {a} / {b} km','周回 {a} / {b} km','Lap {a} / {b} km'],
  remain:['剩 {k} km · 约 {m} 分','残り {k} km・約{m}分','{k} km · about {m} min left'],
@@ -496,7 +507,6 @@ const T={
  sayThen:['，然后马上{i}','。続いて{i}です','; then {i}'],
  sayLap:['开始绕{l}一圈。','{l}の周回に入ります。','Starting the lap of {l}.'],
  sayLapDone:['一圈跑完了。','一周しました。','Lap complete.'],
- sayPa:['{d}后是{p}，要停的话跟着指示牌进去。','{d}先は{p}です。寄る場合は案内標識に従ってください。','{p} in {d}; follow the signs if you want to stop.'],
  sayOff:['已经下高速了，接下来开回{h}，直线{d}。','首都高を降りました。ここから{h}まで直線で{d}です。','You’re off the Shuto. {h} is {d} away in a straight line.'],
  sayReroute:['已偏离路线，重新规划。','ルートを外れたため、再検索しました。','Off route. Rerouting.'],
  sayLeft:['好像已经离开首都高了。','首都高を出たようです。','Looks like you’ve left the Shuto.'],
@@ -551,7 +561,7 @@ const HINT={
  YB:{cw:['大黑PA→湾岸大桥→狩场→横羽','大黒PA→ベイブリッジ→狩場→横羽','Daikoku PA → Bay Bridge → Kariba → Yokohane'],ccw:['横羽→狩场→湾岸大桥→大黑PA','横羽→狩場→ベイブリッジ→大黒PA','Yokohane → Kariba → Bay Bridge → Daikoku PA']},
 };
 // places for "pick places": pts = [road, lat, lon] to be driven past, in this order or the other way round;
-// one = only the carriageway nearest the point (a PA that serves one direction), hub = 大黒PA, which can be left any way
+// one = only the carriageway nearest the point; PAs are driven through on their own lanes (data.json pa, made by pa_paths.py)
 const SPOTS={
  RAIN:{n:['彩虹桥','レインボーブリッジ','Rainbow Bridge'],s:['11号台场线','11号台場線','Rte 11'],pts:[['台場線',35.6365,139.7633]]},
  DAIBA:{n:['台场','お台場','Odaiba'],s:['11号台场线','11号台場線','Rte 11'],pts:[['台場線',35.63215,139.78045]]},
@@ -567,6 +577,7 @@ const SPOTS={
  C1LAP:{n:['C1 绕一圈','C1を一周','A lap of C1'],s:['都心环状线 14 km','都心環状線 14 km','Inner Circular, 14 km'],lap:'C1',cov:['TOWER']},
 };
 const spotN=id=>SPOTS[id].n[LI];
+const PAOF={'大黒PA':'DAIKOKU','辰巳第一PA':'TATSUMI','芝浦PA':'SHIBAURA'},isPa=n=>!SPOTS[n]||!!SPOTS[n].pa;
 const PANAME={'辰巳第一PA':['辰巳第一PA','辰巳第一PA','Tatsumi No.1 PA'],'芝浦PA':['芝浦PA','芝浦PA','Shibaura PA'],'大黒PA':['大黑PA','大黒PA','Daikoku PA']};
 const PAQ={'辰巳第一PA':'辰巳第一パーキングエリア','芝浦PA':'芝浦パーキングエリア','大黒PA':'大黒パーキングエリア'};
 // ramp names in rōmaji for the English page (OSM's name:en is patchy and sometimes wrong)
@@ -633,20 +644,22 @@ function edgeNear(e,la,lo){const [x,y]=PX(la,lo);let a=PX(e.pts[0][0],e.pts[0][1
  for(let i=1;i<e.pts.length;i++){const c=PX(e.pts[i][0],e.pts[i][1]),[f,d]=proj(x,y,a[0],a[1],c[0],c[1]),l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(d<b[0])b=[d,s+l*f];s+=l;a=c}
  return b}
 function spotInit(){
- SPC={};DJ.clear();const IN=N.map(()=>0);E.forEach(e=>IN[e.t]++);
+ SPC={};DJ.clear();
  const at=(road,la,lo,one)=>{const r=[];E.forEach((e,i)=>{if(!e.nm.includes(road)||e.link&&!one)return;const [d,s]=edgeNear(e,la,lo);if(d<900)r.push([d,i,s])});
   r.sort((a,b)=>a[0]-b[0]);if(one)return r.slice(0,1);const o=[];
   for(const x of r){if(x[0]>r[0][0]+60)break;const e=E[x[1]],dir=brgAt(e,x[2]);if(!o.some(y=>Math.abs(adiff(dir,y[3]))<90))o.push([...x,dir])}return o};
  for(const [id,p] of Object.entries(SPOTS)){
   let c=[];
-  if(p.hub){                                          // ramps that end in the PA -> ramps that start there
-   const inn=[],out=[];N.forEach((n,i)=>{if(dist(n,p.hub)<300){if(!OUT[i].length&&IN[i])inn.push(i);if(!IN[i]&&OUT[i].length)out.push(i)}});
-   for(const a of inn)for(const b of out){const len=Math.max(200,dist(N[a],N[b])+150);
-    E.push({f:a,t:b,len,nm:'',link:1,tun:0,pts:[N[a],p.hub,N[b]],pa:id});c.push({a,b,E:[E.length-1],len,at:E.length-1})}
+  const q=D.pa&&D.pa[id];
+  if(q){                                              // the way in, along the parking bays and out again; not in OUT, only used when the PA is wanted
+   // par: runs beside a carriageway of the graph (then the branch into it is a point on that edge, inS metres along)
+   E.push({f:q.f,t:q.t,len:q.len,nm:'',link:1,tun:0,pts:dec(q.p),pa:id,stop:q.stop,inS:q.in,side:q.side,par:OUT[q.f].filter(e=>E[e].t===q.t)});
+   const i=E.length-1;if(!E[i].par.length)E[i].par=null;c.push({a:q.f,b:q.t,E:[i],len:q.len,at:i})
   }else if(p.lap){
    for(const dir of ['ccw','cw']){const L=LOOPS[p.lap+'_'+dir];if(!L)continue;
     L.e.forEach((ei,k)=>{const v=E[ei].f;if(!E.some(e=>e.t===v&&!L.e.includes(E.indexOf(e))))return;
      const es=L.e.slice(k).concat(L.e.slice(0,k));c.push({a:v,b:v,E:es,len:L.len,at:es[es.length>>1]})})}
+  }else if(!p.pts){                                   // a PA without its path in the data: not offered
   }else if(p.pts.length===1){const [r,la,lo]=p.pts[0];for(const [,i,s] of at(r,la,lo,p.one))c.push({a:E[i].f,b:E[i].t,E:[i],len:E[i].len,at:i,s})}
   else{const A=at(...p.pts[0]),B=at(...p.pts[1]);
    for(const [P,Q] of [[A,B],[B,A]])for(const [,x] of P)for(const [,y] of Q){const r=dj(E[x].t),m=r.dist[E[y].f];
@@ -701,6 +714,18 @@ function planSpots(){
   wps:stops.map(st=>({p:where(st),g:SPOTS[st.id].g?PAQ[SPOTS[st.id].g]:null,k:SPOTS[st.id].pa?'pa':'spot',n:st.id}))};
 }
 
+// A course that calls at a PA really goes in: leave the lap at one node, through the PA, back onto it at a later node,
+// with as little driven extra and as little of the lap left out as possible.
+function paDetour(Es,id,lim){
+ const c=(SPC[id]||[])[0];if(!c||!E[c.E[0]].pa)return null;
+ const P=[0],V=Es.map(ei=>E[ei].f);V.push(E[Es[Es.length-1]].t);for(const ei of Es)P.push(P[P.length-1]+E[ei].len);
+ let b=null;const D2=dj(c.b);
+ for(let i=0;i<V.length&&P[i]<=lim;i++){if(dist(N[V[i]],N[c.a])>7000)continue;const d1=dj(V[i]).dist[c.a];if(!(d1<9000))continue;
+  for(let j=i;j<V.length&&P[j]<=lim;j++){const d2=D2.dist[V[j]],w=P[j]-P[i];if(!(d2<9000))continue;const y=d1+c.len+d2+w;if(!b||y<b.y)b={y,i,j,x:d1+c.len+d2-w}}}
+ if(!b||b.y>16000)return null;
+ return{E:[...Es.slice(0,b.i),...back(dj(V[b.i]).pe,V[b.i],c.a),c.E[0],...back(D2.pe,c.b,V[b.j]),...Es.slice(b.j)],x:b.x,at:c.E[0]};
+}
+
 /* ---------- planning ---------- */
 function plan(){
  if(S.loop==='SP')return planSpots();
@@ -752,7 +777,8 @@ function plan(){
    if(OPT[S.loop]&&e.nm.includes(OPT[S.loop]))cutOpt=true;if(e.f===f0)break}}
  for(const o of xs)o.drive=o.after+(o.src?suf:0);
  const pas=(S.pa?L.pa:[]).filter(p=>((p[3]-L.s.get(en.J))%L.len+L.len)%L.len<L.len-cut);
- return{lk,L,H,en,elist,ex,xs,loopE,pas,cut,cutOpt,wps:waypoints(lk,L,en,pas,cut)};
+ let lapE=loopE,add=0;const pasE=pas.map(p=>{const d=paDetour(lapE,PAOF[p[0]],L.len+add-cut);if(!d)return p;lapE=d.E;add+=d.x;return[p[0],p[1],p[2],p[3],d.at]});
+ return{lk,L:{...L,len:L.len+add},H,en,elist,ex,xs,loopE:lapE,pas:pasE,cut,cutOpt,wps:waypoints(lk,L,en,pas,cut)};
 }
 // Google Maps stops at every waypoint until the driver taps Continue, so link ① carries only NSTOP of them
 // (a PA counts as one), and the same NSTOP per course whatever the start: their legs are checked once in Google.
@@ -1196,7 +1222,7 @@ function syncLoc(){
  b.hidden=helpKey==='locFrame'||helpKey==='locNo';b.setAttribute('aria-busy',locBusy);b.querySelector('span').textContent=s;b.setAttribute('aria-label',s);syncPlace();
 }
 $('locBtn').onclick=$('mloc').onclick=()=>locate(false,()=>toast(t('locOk')));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!NV&&D&&helpKey!=='locFrame'&&(helpKey||oldFix(180000)))locate(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!NV&&!PZ&&D&&helpKey!=='locFrame'&&(helpKey||oldFix(180000)))locate(true)});
 setInterval(()=>{if(!NV&&D&&S.place)syncPlace()},30000);
 // start from a fresh position. Speech and the motion sensor must be asked for inside the tap itself
 function goNav(){
@@ -1287,7 +1313,7 @@ function maneuvers(R){
      const len=new Map(),at=new Map();let got=0;
      let pa=null;
      for(let i=k;i<n;i++){const x=E[R.edges[i]];
-      if(x.pa){if(!got)pa=x.pa;break}                  // the ramps into 大黒PA: the sign says the PA
+      if(x.pa){if(x.par)continue;if(!got)pa=x.pa;break}   // the ramps into 大黒PA: the sign says the PA
       if(R.eS[i]-R.eS[k]>3000||(got>=300&&i>k&&OUT[x.f].some(a=>a!==R.edges[i]&&!E[a].link)))break;
       if(x.link||!x.nm)continue;
       const nm=rawRoad(x.nm);len.set(nm,(len.get(nm)||0)+x.len);if(!at.has(nm))at.set(nm,i);got+=x.len}
@@ -1297,28 +1323,28 @@ function maneuvers(R){
      const exit=j>=n,stay=!exit&&to===road,jn=real.some(a=>altKind(a)==='road');
      if(exit||!stay||jn||pa){const o={s:R.eS[k],pa,type:exit?'exit':stay&&!pa?'stay':'fork',road:to,dl:stay?null:dl,side:sideOf(R,k,real),jct:exit?null:jctNear(u)},p=M[M.length-1];
       // two forks a few metres apart that say the same thing (one junction drawn as two splits) are one
-      if(!(p&&o.s-p.s<600&&p.type===o.type&&p.side===o.side&&p.road===o.road&&p.dl===o.dl&&p.pa===o.pa)&&!(p&&pa&&p.pa===pa))M.push(o)}
+      if(!(p&&o.s-p.s<600&&p.type===o.type&&p.side===o.side&&p.road===o.road&&p.dl===o.dl&&p.pa===o.pa)&&!(p&&pa&&p.pa===pa&&o.s-p.s<120))M.push(o)}
     }}}
   if(!e.link&&e.nm)road=rawRoad(e.nm);
+  if(e.pa){if(e.par)M.push({s:R.eS[k]+e.inS,pa:e.pa,type:'fork',road:null,dl:null,side:e.side,jct:null});M.push({s:R.eS[k]+e.stop,pa:e.pa,type:'stop',ic:'P'})}
  }
- return M;
+ return M.sort((a,b)=>a.s-b.s);
 }
 function infoEvents(R,pas,lapStarted){
- const ev=[];
- if(S.loop==='SP'){
-  for(const p of pas||[]){const k=R.edges.indexOf(p[4]);if(k<0||R.parts[k]!==1)continue;
-   ev.push({s:R.eS[k]+(E[p[4]].pa?0:edgeNear(E[p[4]],p[1],p[2])[1]),pre:1200,k:SPOTS[p[0]].pa?'pa':'spot',n:p[0],p:[p[1],p[2]]})}
-  return ev.sort((a,b)=>a.s-b.s)}
- if(!lapStarted&&R.parts[0]===0&&R.lap)ev.push({s:R.sA,pre:0,k:'lapStart'});
- if(R.lap&&R.sB<R.len-1)ev.push({s:R.sB,pre:0,k:'lapEnd'});
- for(const p of pas||[]){const q=PX(p[1],p[2]);let b=null;
+ const ev=[],sp=S.loop==='SP';
+ if(!sp&&!lapStarted&&R.parts[0]===0&&R.lap)ev.push({s:R.sA,pre:0,k:'lapStart'});
+ if(!sp&&R.lap&&R.sB<R.len-1)ev.push({s:R.sB,pre:0,k:'lapEnd'});
+ for(const p of pas||[]){const o={pre:1200,k:isPa(p[0])?'pa':'spot',n:p[0],p:[p[1],p[2]]};
+  if(p[4]!=null){const k=R.edges.indexOf(p[4]);if(k>=0&&R.parts[k]===1)ev.push({...o,s:R.eS[k]+(E[p[4]].pa?E[p[4]].stop:edgeNear(E[p[4]],p[1],p[2])[1])});continue}
+  const q=PX(p[1],p[2]);let b=null;
   for(const a of R.P){if(R.parts[a.k]!==1)continue;const d=Math.hypot(a.x-q[0],a.y-q[1]);if(!b||d<b.d)b={d,s:a.s}}
-  if(b&&b.d<1500)ev.push({s:b.s,pre:1200,k:'pa',n:p[0],p:[p[1],p[2]]})}
+  if(b&&b.d<1500)ev.push({...o,s:b.s})}
  return ev.sort((a,b)=>a.s-b.s);
 }
 function instr(m){
  if(m.loc)return turnTxt(m);
  if(m.type==='turn')return m.ent?t('entTxt',{a:t(VACT[m.ic]||'goS'),i:rampName(m.entN||(NV?NV.entName:''))}):m.txt;
+ if(m.type==='stop')return t('paStopAt',{p:paName(m.pa)});
  const s=t(m.side==='L'?'keepL':m.side==='R'?'keepR':'keepM');
  if(m.type==='exit')return t('exitTxt',{s,x:rampName(m.x||NV&&NV.exitName||'')});
  const j=m.jct?t('atJ',{j:LI===2?m.jct[1]:m.jct[0]}):'';
@@ -1328,6 +1354,7 @@ function instr(m){
  return t(m.type==='stay'?'stayTxt':'forkTxt',{j,s,r});
 }
 const ICO={
+ P:'<rect x="8" y="8" width="48" height="48" rx="10"/><path d="M25 48V17h9a9 9 0 0 1 0 18h-9"/>',
  L:'<path d="M40 60V38q0-9-6-15L22 11"/><path d="M19 25V8h17"/><path d="M40 38V9" opacity=".35"/>',
  R:'<path d="M24 60V38q0-9 6-15l12-12"/><path d="M45 25V8H28"/><path d="M24 38V9" opacity=".35"/>',
  M:'<path d="M32 60V11"/><path d="M20 23 32 11l12 12"/><path d="M32 42 15 16M32 42l17-26" opacity=".35"/>',
@@ -1502,7 +1529,7 @@ function netMatch(x,y,hd,acc){
  return b}
 
 /* running the guidance */
-function navStart(sim){
+function navStart(sim,z){
  if(!cur||!D)return;
  const R=routeOfPlan(cur);if(!R)return;
  if(NV)navEnd();
@@ -1512,6 +1539,9 @@ function navStart(sim){
  document.body.classList.add('navon');$('nav').hidden=false;$('nvCenter').hidden=true;
  navZoom(0);
  navLabels();drawNav();
+ if(z){                                                // going on from a PA after the page was reloaded
+  z.done.forEach(n=>NV.paDone.add(n));const st=paStops().find(p=>p.n===z.n);
+  if(st){NV.Atried=true;NV.phase=1;NV.s=NV.sShow=st.s;navZoom(1);NV.paused=st}else pauseClear()}
  // street route to the entrance: from the first fix (or the start point if none comes), then the way home
  const v=NV;
  if(sim){NV.Atried=true;NV.Ap=legA({lat:cur.H[0],lon:cur.H[1]})}
@@ -1520,17 +1550,17 @@ function navStart(sim){
  if(sim)simStart();
  else{
   try{NV.watch=navigator.geolocation.watchPosition(
-   p=>navFix({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,hd:p.coords.heading,spd:p.coords.speed}),
+   p=>navFix({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,hd:p.coords.heading,spd:p.coords.speed,ts:p.timestamp}),
    e=>{if(NV&&e.code!==3)NV.err=e.code===1?'navDenied':'navUnavail'},
    {enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){NV.err='navUnavail'}
   compass(true);
  }
  wake();
- say(t('sayGo',{i:rampName(NV.entName)}),true);      // also unlocks speech on phones: this runs inside the tap
+ if(NV.paused)navResume(false);else say(t('sayGo',{i:rampName(NV.entName)}),true);      // also unlocks speech on phones: this runs inside the tap
  NV.raf=requestAnimationFrame(navFrame);
 }
 function navEnd(){
- if(!NV)return;const v=NV;NV=null;
+ if(!NV)return;const v=NV;NV=null;if(!v.sim)pauseClear();
  if(v.watch!=null)try{navigator.geolocation.clearWatch(v.watch)}catch(e){}
  if(v.sim)clearInterval(v.sim.tm);
  cancelAnimationFrame(v.raf);compass(false);
@@ -1540,7 +1570,7 @@ function navEnd(){
  drawRoute();fit();
 }
 async function wake(){try{if(NV&&navigator.wakeLock&&document.visibilityState==='visible')NV.wl=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(NV&&document.visibilityState==='visible')wake()});
+document.addEventListener('visibilitychange',()=>{if(NV&&!NV.paused&&document.visibilityState==='visible')wake()});
 function onOri(e){if(!NV)return;let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;
  if(h!=null&&!isNaN(h))NV.compass=(h+(screen.orientation&&screen.orientation.angle||0)+360)%360}
 function compass(on){
@@ -1548,16 +1578,28 @@ function compass(on){
  const add=()=>{addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri)};
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')add()}).catch(()=>{});else add()}catch(e){}
 }
+// How fast the car is going, from every usable fix whether or not it lies on the route: the receiver's own (Doppler)
+// speed when it gives one, else the distance covered over the last few seconds. No upper limit, hardly any smoothing.
+function speedo(f,x,y,now){
+ const ts=f.ts||now;let v=f.spd;
+ if(v==null||isNaN(v)||v<0){NV.trk=(NV.trk||[]).filter(p=>ts-p.t<5000&&ts>=p.t);const o=NV.trk[0],T=o?(ts-o.t)/1000:0,d=o?Math.hypot(x-o.x,y-o.y):0;
+  v=T<1.2?NV.sp||0:d<Math.max(4,Math.min(f.acc||10,40)*.4)?0:d/T;NV.trk.push({x,y,t:ts})}
+ if(v<.6)v=0;NV.sp=NV.sp==null||!v?v:NV.sp*.25+v*.75;NV.spAt=now;return v}
+const vel=spd=>NV.v?NV.v*.4+spd*.6:spd;
+const inTunnel=()=>NV.phase===1&&E[NV.R.edges[NV.R.P[segAt(NV.R,NV.sShow)].k]].tun>=.3;
 function navFix(f){
  if(!NV)return;const now=Date.now(),R=NV.R;NV.err=null;
  if(!(f.acc<=150)){NV.weak=true;return}                 // cell or Wi-Fi guesses (tunnels) jump around: wait for GPS
  const [x,y]=PX(f.lat,f.lon),pv=NV.gps;let spd=f.spd,hd=f.hd;
  const dd=pv?Math.hypot(x-pv.x,y-pv.y):0,dt=pv?(now-pv.t)/1000:0;
- if(pv&&dd<2&&NV.v>6&&dt>0.8&&NV.phase===1&&!NV.sim)return;   // a stale repeat of the last fix while moving
- if(spd==null||isNaN(spd))spd=pv&&dt>0?dd/dt:0;
+ // phones repeat the last fix in tunnels: no news there. Outside, a fix that stays put is a car that stopped
+ if(pv&&dd<2&&NV.v>6&&dt>0.8&&!NV.sim&&!(f.spd>=0&&f.spd<3)&&inTunnel())return;
+ spd=speedo(f,x,y,now);const v1=spd/(NV.sim?NV.mult:1);
  if((hd==null||isNaN(hd))&&pv&&dd>8)hd=brg(pv,{x,y});
  if(hd==null||isNaN(hd)||spd<2)hd=null;
  NV.gps={x,y,t:now,acc:f.acc,hd,spd};NV.weak=f.acc>50;
+ if(NV.paused){                                         // resting: wait for the button; driving off without it resumes by itself
+  const p=NV.paused;NV.tFix=now;NV.going=v1>7&&Math.hypot(p.c[0]-x,p.c[1]-y)>p.r+150?(NV.going||0)+1:0;if(NV.going>=3)navResume(true);return}
  if(NV.phase===0&&!NV.Atried){NV.Atried=true;legA(fixLoc(f,hd))}
  const gap=(now-NV.tFix)/1000;
  if(NV.phase===2){
@@ -1580,17 +1622,23 @@ function navFix(f){
   if(!m&&mA){take(mA,now,spd);if(mA.s>=A.len-25)toShuto(A.d||0,now,spd);return}
   if(!m){if(A)offSurf(f,hd);return}
  }else{
-  m=routeMatch(R,x,y,hd,f.acc,NV.s-250,NV.s+400+Math.min(gap,1800)*Math.max(30,NV.v*1.5),NV.s-30);
+  // standing still among the parking bays: arrived, even if parked away from the drawn lane
+  const st=paNext();
+  if(st&&NV.s>=st.in-30&&v1<4.2&&Math.hypot(st.c[0]-x,st.c[1]-y)<st.r&&onPaSide(st,x,y)){NV.slow=NV.slow||now;if(now-NV.slow>=6000/(NV.sim?NV.mult:1)){navPause(st);return}}else NV.slow=0;
+  if(NV.wide&&NV.s>NV.wide-700)NV.wide=0;
+  m=routeMatch(R,x,y,hd,f.acc,NV.s-250,Math.max(NV.wide||0,NV.s+400+Math.min(gap,1800)*Math.max(30,NV.v*1.5)),NV.s-30);
   if(!m&&(NV.off>=6||NV.left))m=routeMatch(R,x,y,hd,f.acc,0,R.len,NV.s);
  }
  if(m){
   if(NV.phase===0){toShuto(m.s,now,spd);return}
-  NV.left=false;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;
+  NV.left=false;NV.s=m.s;NV.tFix=now;NV.v=vel(spd);NV.off=0;NV.offE=null;
+  const st=paNext();
+  if(st&&NV.s>=st.s-25){if(v1<9&&onPaSide(st,x,y))navPause(st);else if(NV.s>Math.min(st.end,st.s+250))NV.paDone.add(st.n)}     // driven past without going in
   if(NV.s>=R.len-40)navHome();
   return}
- // inside 大黒PA (its lanes are not in the data): not off the route, wait until the way out is picked up
- if(NV.phase===1){const k=R.edges.findIndex((e,i)=>E[e].pa&&R.eS[i]+E[e].len>NV.s-900);
-  if(k>=0&&R.eS[k]-NV.s<1500){const h=PX(...SPOTS[E[R.edges[k]].pa].hub);if(Math.hypot(h[0]-x,h[1]-y)<330){NV.inPa=now;NV.s=Math.max(NV.s,R.eS[k]);NV.tFix=now;NV.v=0;NV.off=0;NV.paN=E[R.edges[k]].pa;return}}}
+ // moving about inside a PA away from the drawn lane: not off the route, wait until the way out is picked up
+ if(NV.phase===1){const z=paStops().find(p=>Math.hypot(p.c[0]-x,p.c[1]-y)<p.r+60&&NV.s>p.in-1500&&NV.s<p.end+400);
+  if(z){NV.inPa=now;NV.paN=z.n;NV.tFix=now;NV.v=0;NV.off=0;return}}
  NV.off++;
  if(NV.off>=3&&!NV.left){
   const h=netMatch(x,y,hd,f.acc);
@@ -1598,14 +1646,47 @@ function navFix(f){
   else if(NV.off>=8){if(NV.s>R.len-2500)navHome();else{NV.left=true;say(t('sayLeft'),true)}}
  }
 }
+/* ---------- a stop in a PA ---------- */
+// PAs on the route: where the way in leaves the carriageway (in), the parking bays (s), where the way out ends (end)
+function paStops(){if(NV.stR!==NV.R){NV.stR=NV.R;NV.stL=[];NV.R.edges.forEach((ei,k)=>{const e=E[ei],s=NV.R.eS[k];if(e.pa)NV.stL.push({n:e.pa,s:s+e.stop,in:s+e.inS,end:s+e.len,e,c:PX(...D.pa[e.pa].c),r:D.pa[e.pa].r})})}return NV.stL}
+const paNext=()=>paStops().find(p=>!NV.paDone.has(p.n));
+// a PA beside its carriageway: slow traffic there must not count as having arrived, so the car has to be nearer the PA's lane
+const toLine=(pts,x,y)=>{let b=1e9;for(let i=1;i<pts.length;i++){const a=PX(...pts[i-1]),c=PX(...pts[i]);b=Math.min(b,proj(x,y,a[0],a[1],c[0],c[1])[1])}return b};
+const onPaSide=(st,x,y)=>!st.e.par||toLine(st.e.pts,x,y)<Math.min(...st.e.par.map(i=>toLine(E[i].pts,x,y)));
+function navPause(st){
+ Object.assign(NV,{paused:st,s:st.s,sShow:st.s,v:0,tFix:Date.now(),off:0,slow:0,going:0,left:false});NV.paDone.add(st.n);if(NV.sim)NV.sim.v=0;
+ say(t('sayPause',{p:paName(st.n)}),true);
+ try{NV.wl&&NV.wl.release()}catch(e){}                  // the screen may go dark while resting
+ // phones often drop a page left alone for long: enough is kept to go on from here after a reload
+ if(!NV.sim)try{localStorage.setItem('shutoPause',JSON.stringify({t:Date.now(),n:st.n,done:[...NV.paDone],S:{loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,place:S.place,ent:cur.en.i,ext:cur.ex.i}}))}catch(e){}
+}
+const pauseClear=()=>{try{localStorage.removeItem('shutoPause')}catch(e){}};
+function navResume(auto){
+ const st=NV&&NV.paused;if(!st)return;pauseClear();
+ // already out of the PA when it goes on: from the end of its way out; else look for the car on all of that way
+ const g=NV.gps,at=auto||g&&!NV.sim&&Math.hypot(st.c[0]-g.x,st.c[1]-g.y)>st.r+100?st.end-5:st.s+16;
+ Object.assign(NV,{paused:null,wide:st.end+700,s:at,sShow:at,mi:0,v:0,tFix:Date.now(),off:0,slow:0,rot:null});wake();navFollow(true);
+ const m=NV.R.M.find(m=>m.s>at);if(m)m.said=m.s-at<700?3:m.s-at<2100?1:0;      // said right here
+ say(t(auto?'sayAuto':'sayCont',{p:paName(st.n)})+(m?(LI===2?' ':'')+t('sayIn',{d:spokenD(m.s-at),i:instr(m)}):''),true);
+}
+$('nvGm').onclick=e=>{if(e.target.closest('#nvGo'))navResume(false)};
+// after a reload while paused: offer to go on
+let PZ=null;
+function pzShow(){
+ if(!PZ)return;const d=new Date(PZ.t),h=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+ $('pzT').textContent=t('pzT',{p:paName(PZ.n),h});$('pzGo').textContent='▶ '+t('navCont');$('pzNo').textContent=t('pzNo');$('pz').hidden=false;
+}
+$('pzGo').onclick=()=>{const z=PZ;PZ=null;$('pz').hidden=true;Object.assign(S,z.S);syncCtl();render();navStart(false,z)};
+$('pzNo').onclick=()=>{PZ=null;$('pz').hidden=true;pauseClear();S.ent=S.ext=null;locate()};
+
 // following a street leg: near the last position, or anywhere on it before the first match
 function matchLeg(L,x,y,hd,acc,gap){
  return NV.s==null?routeMatch(L,x,y,hd,acc,0,L.len,null):routeMatch(L,x,y,hd,acc,NV.s-150,NV.s+250+Math.min(gap,600)*Math.max(20,NV.v*1.5),NV.s-20)}
-function take(m,now,spd){if(NV.s==null)NV.sShow=m.s;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0}
+function take(m,now,spd){if(NV.s==null)NV.sShow=m.s;NV.s=m.s;NV.tFix=now;NV.v=vel(spd);NV.off=0}
 // following the car: close in on streets (names and turns readable), wider on the Shuto
 function navZoom(ph){if(!NV||!NV.follow||!view)return;const [W]=size();view.w=Math.max(300,Math.min(4000,W*(ph===1?3.2:1.25)))}
 function toShuto(s,now,spd){
- navZoom(1);NV.phase=1;NV.s=s;NV.sShow=s;NV.mi=0;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;NV.left=false;say(t('sayOn'))}
+ navZoom(1);NV.phase=1;NV.s=s;NV.sShow=s;NV.mi=0;NV.tFix=now;NV.v=vel(spd);NV.off=0;NV.offE=null;NV.left=false;say(t('sayOn'))}
 // off the street route: ask for a new one from here (at most every 12 s)
 function offSurf(f,hd){
  NV.off++;const kind=NV.phase,key=kind?'C':'A',L=NV[key];
@@ -1652,7 +1733,8 @@ function navTick(){
  if(NV.phase===0&&g&&g.spd>2&&now-g.t>4000){const a=R.P[0];
   if(Math.hypot(g.x-a.x,g.y-a.y)<200){toShuto(0,g.t,g.spd);NV.v=Math.max(g.spd,11*(NV.sim?NV.mult:1))}}
  const L=legR();
- if(L&&!NV.left&&NV.s!=null){
+ if(NV.paused&&g&&!NV.sim){x=g.x;y=g.y}
+ else if(L&&!NV.left&&NV.s!=null){
   // between fixes, and through tunnels with no fix at all, carry on along the route at the last speed
   const gap=(now-NV.tFix)/1000;NV.dr=gap>3&&NV.off<3&&NV.v>3;
   const tg=Math.min(L.len,NV.s+NV.v*Math.min(gap,NV.dr?(NV.phase===1?1800:60):2));
@@ -1708,7 +1790,8 @@ function navBanner(){
  const gmA=(u,k)=>`<a class="nvgm" href="${esc(u)}" target="_blank" rel="noopener">${esc(t(k))}</a>`;
  // Google only as the way out when there is no street route to follow
  if((!L||NV.left)&&!NV[(NV.phase?'C':'A')+'busy']){if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,'gmHome')}
- if(NV.arrived){ico=icoSvg('flag');main=t('arrived');gm=''}
+ if(NV.paused){ico=icoSvg('P');main=t('paHere',{p:paName(NV.paused.n)});next=t('paWait');gm=`<button class="nvgm cont" id="nvGo">▶ ${esc(t('navCont'))}</button>`}
+ else if(NV.arrived){ico=icoSvg('flag');main=t('arrived');gm=''}
  else if(on){
   while(NV.mi<L.M.length&&L.M[NV.mi].s<s-15)NV.mi++;
   const m=L.M[NV.mi];
@@ -1727,11 +1810,11 @@ function navBanner(){
   else if(NV.left&&NV.phase===1){main=t('leftShuto');next=t('leftSub')}
   else{main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName});next=NV.arrived?'':why||(L?t('toRoute'):t('homeSub'))}
  }
- const lm=on&&!NV.arrived&&L.M[NV.mi],lh=lm&&lm.ln&&lm.s-s<450?laneHtml(lm):'';setH('nvLane',lh);$('nvLane').hidden=!lh;
+ const lm=on&&!NV.arrived&&!NV.paused&&L.M[NV.mi],lh=lm&&lm.ln&&lm.s-s<450?laneHtml(lm):'';setH('nvLane',lh);$('nvLane').hidden=!lh;
  setH('nvIco',ico);setT('nvD',d);setT('nvI',main);setT('nvNext',next);setH('nvGm',gm);
  // bottom: where you are, lap progress, what is left
  const street=()=>{let n='';for(const r of L.roads){if(r.s>s+5)break;if(r.nm)n=r.nm}return n};
- setT('nvRoad',NV.left?t('leftShuto'):NV.phase===1?curRoad():(on&&stName2(street()))||t(NV.phase?'ph2':'ph0'));
+ setT('nvRoad',NV.left?t('leftShuto'):NV.paused?paName(NV.paused.n):NV.phase===1?curRoad():(on&&stName2(street()))||t(NV.phase?'ph2':'ph0'));
  const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
  $('nvBarW').hidden=!lap;let lt='';
  if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t(S.loop==='SP'?'tourProg':'lapProg',{a:km(dn),b:km(tot)})}
@@ -1746,6 +1829,7 @@ function navBanner(){
  else if(!g0())bd=t('waitGps');
  else if(NV.rerouted&&Date.now()-NV.rerouted<5000)bd=t('rerouted');
  else if(NV.inPa&&Date.now()-NV.inPa<4000)bd=t('inPa',{p:paName(NV.paN)});
+ else if(NV.paused)bd='';
  else if(NV.dr)bd=t('tunnel');
  else if(NV.off>=3&&!NV.left&&legR()){bd=t('offRoute');warn=true}
  else if(NV.weak)bd=t('weak');
@@ -1761,7 +1845,7 @@ const ISTOP='<svg viewBox="0 0 50 50"><path d="M5 9h40L25 44Z" fill="#d3232a" st
 const ICAM='<svg viewBox="0 0 50 50"><rect x="2" y="2" width="46" height="46" rx="11" fill="#1a4fa3"/><rect x="9" y="17" width="26" height="18" rx="4" fill="#fff"/><path d="M35 23l8-5v16l-8-5z" fill="#fff"/><circle cx="19" cy="26" r="5" fill="#1a4fa3"/><path d="M12 10h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 // stop signs and cameras coming up on the leg being driven: shown and spoken in time
 function navAlerts(){
- const L=legR(),on=L&&NV.s!=null&&!NV.left&&!NV.arrived,s=NV.sShow,mult=NV.sim?NV.mult:1,v=NV.v/mult;let h='',col='',limAt=x=>{let r=0;for(const [a,y] of L.lim||[]){if(a>x+5)break;r=y}return r};
+ const L=legR(),on=L&&NV.s!=null&&!NV.left&&!NV.arrived&&!NV.paused,s=NV.sShow,mult=NV.sim?NV.mult:1,v=NV.v/mult;let h='',col='',limAt=x=>{let r=0;for(const [a,y] of L.lim||[]){if(a>x+5)break;r=y}return r};
  if(on){
   const hwy=NV.phase===1,cam=(L.cams||[]).find(c=>c.s>s-20),dc=cam?cam.s-s:1e9;if(cam&&!cam.v)cam.v=limAt(cam.s);
   if(dc<(hwy?1300:500)){
@@ -1775,25 +1859,26 @@ function navAlerts(){
  const A=$('nvAl');if(NV.shown.al!==h){NV.shown.al=h;A.innerHTML=h;A.hidden=!h;A.style.setProperty('--alc',col)}
  const lim=on?limAt(s):0;
  setT('nvLim',lim||'');$('nvLim').hidden=!lim;
- const kmh=on||NV.gps?Math.round(v*3.6):0,W=$('nvNow');setH('nvNow',`${kmh}<small>km/h</small>`);W.hidden=!(on||NV.gps);W.classList.toggle('over',!!lim&&kmh>lim+3);
+ // no fix for a few seconds (tunnels): no number rather than an old one
+ const kmh=NV.sim?Math.round(v*3.6):NV.spAt&&Date.now()-NV.spAt<4000?Math.round(NV.sp*3.6):null,W=$('nvNow');setH('nvNow',`${kmh??'--'}<small>km/h</small>`);W.hidden=!(on||NV.gps);W.classList.toggle('over',!!lim&&kmh>lim+3);
 }
 const g0=()=>NV.gps||NV.dr;
 function navSpeak(){
- const L=legR();if(NV.left||NV.arrived||!L||NV.s==null)return;
+ const L=legR();if(NV.left||NV.arrived||NV.paused||!L||NV.s==null)return;
  const s=NV.sShow,v=Math.max(NV.phase===1?8:3,NV.v/(NV.sim?NV.mult:1)),m=L.M[NV.mi],surf=NV.phase!==1;
  // expressway: about 2 km, 600 m and 150 m before; streets: about 800 m, 250 m and 50 m before
- if(m&&m.type!=='arr'){const d=m.s-s,near=surf?Math.max(50,v*5):Math.max(150,v*8),mid=surf?Math.max(250,v*18):Math.max(600,v*30),
+ if(m&&m.type!=='arr'&&m.type!=='stop'){const d=m.s-s,near=surf?Math.max(50,v*5):Math.max(150,v*8),mid=surf?Math.max(250,v*18):Math.max(600,v*30),
    lv=d<=near?2:d<=mid?1:d<=(surf?800:2000)&&d>mid+(surf?200:400)?0:-1;
   if(lv>=0&&!(((m.said||0)>>lv)&1)){m.said=(1<<(lv+1))-1;const m2=L.M[NV.mi+1];
    // street turns use Valhalla's own wording (short form), the Shuto ones ours
    const say1=x=>x.va?lc1(x.va):lc1(instr(x));
    let txt=surf?(lv===2?t('sayNowS',{i:say1(m)}):t('sayInS',{d:spokenD(d),i:say1(m)})):(lv===2?t('sayNow',{i:instr(m)}):t('sayIn',{d:spokenD(d),i:instr(m)}));
-   if(m2&&m2.type!=='arr'&&m2.s-m.s<(surf?150:600))txt+=surf?t('sayThenS',{i:say1(m2)}):t('sayThen',{i:instr(m2)});
+   if(m2&&m2.type!=='arr'&&m2.type!=='stop'&&m2.s-m.s<(surf?150:600))txt+=surf?t('sayThenS',{i:say1(m2)}):t('sayThen',{i:instr(m2)});
    say(txt,lv===2)}}
  if(NV.phase!==1)return;
  for(const ev of NV.info){if(ev.done||s<ev.s-ev.pre)continue;ev.done=true;if(s>ev.s+300)continue;
-  if(ev.k==='pa'){NV.paDone.add(ev.n);say(t('sayPa',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
-  else if(ev.k==='spot'){NV.paDone.add(ev.n);say(t('saySpot',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
+  if(ev.k==='pa')continue;                             // the turn into it and the stop itself are spoken as instructions
+  if(ev.k==='spot'){NV.paDone.add(ev.n);say(t('saySpot',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
   else say(t(ev.k==='lapStart'?'sayLap':'sayLapDone',{l:loopName(S.loop)}))}
 }
 function navLabels(){
@@ -1822,12 +1907,16 @@ async function simStart(){
  NV.sim.tm=setInterval(simStep,250);
 }
 function simStep(){
- if(!NV||!NV.sim)return;const sm=NV.sim,R=NV.R,dt=0.25*NV.mult;let x,y,hd,v,tun=false;
+ if(!NV||!NV.sim||NV.paused)return;const sm=NV.sim,R=NV.R,dt=0.25*NV.mult;let x,y,hd,v,tun=false;
  const along=(X,spd)=>{v=spd;sm.d=Math.min(X.len,sm.d+v*dt);const p=posAt(X,sm.d);x=p.x;y=p.y;hd=brg(posAt(X,sm.d-8),posAt(X,sm.d+8));return p};
+ const drive=(X,def)=>{let lim=def;for(const [a,y] of X.lim||[]){if(a>sm.d+5)break;if(y)lim=y}
+  let g=X===R?lim/3.6:Math.min(lim,50)/3.6*.8;const m=X.M.find(m=>m.s>sm.d),p=X===R?paNext():null;
+  if(X!==R&&m&&m.s-sm.d<30)g=Math.min(g,5);if(p&&sm.d>p.in-40&&sm.d<p.s+30)g=Math.min(g,5.5);
+  sm.v=(sm.v||0)+Math.max(-6*dt,Math.min(2.5*dt,g-(sm.v||0)));return along(X,Math.max(2,sm.v))};
  if(sm.st===-1){v=8.3;sm.d=Math.min(0,sm.d+v*dt);x=R.P[0].x+sm.ux*sm.d;y=R.P[0].y+sm.uy*sm.d;hd=brg({x:0,y:0},{x:sm.ux,y:sm.uy});if(sm.d>=0)sm.st=1}
- else if(sm.st===0){along(NV.A,8.3);if(sm.d>=NV.A.len){sm.st=1;sm.d=NV.A.d||0}}                // leg A ends d m up the ramp
- else if(sm.st===1){const p=along(R,16.7);tun=E[R.edges[R.P[p.i].k]].tun>=0.5;if(sm.d>=R.len){sm.st=2;sm.d=NV.C?NV.C.d||0:0}}   // leg C starts d m before the ramp's foot
- else if(NV.C){along(NV.C,8.3);if(sm.d>=NV.C.len){clearInterval(sm.tm);v=0}}
+ else if(sm.st===0){drive(NV.A,40);if(sm.d>=NV.A.len){sm.st=1;sm.d=NV.A.d||0}}                // leg A ends d m up the ramp
+ else if(sm.st===1){const p=drive(R,60);tun=E[R.edges[R.P[p.i].k]].tun>=0.5;if(sm.d>=R.len){sm.st=2;sm.d=NV.C?NV.C.d||0:0}}   // leg C starts d m before the ramp's foot
+ else if(NV.C){drive(NV.C,40);if(sm.d>=NV.C.len){clearInterval(sm.tm);v=0}}
  else{const z=R0(R),h=PX(NV.home[0],NV.home[1]),L=Math.hypot(h[0]-z.x,h[1]-z.y)||1;v=8.3;sm.h2+=v*dt;const f=Math.min(1,sm.h2/L);
   x=z.x+(h[0]-z.x)*f;y=z.y+(h[1]-z.y)*f;hd=brg(z,{x:h[0],y:h[1]});if(f>=1){clearInterval(sm.tm);v=0}}
  sm.acc+=dt;if(sm.acc<1||tun)return;sm.acc=0;     // one fix per simulated second
@@ -1897,6 +1986,7 @@ function setLang(l){
  $('xmode').options[0].textContent=t('xBest');$('xmode').options[1].textContent=t('xFirst');
  if(helpKey)locHelp(helpKey,helpV);else $('locMsg').textContent='';
  buildCards();syncCtl();syncLoc();
+ pzShow();
  if(NV){navLabels();navRelang()}
  if(D){render();drawRoute()}
 }
@@ -1905,7 +1995,7 @@ function save(){try{localStorage.setItem('shutoLoop',JSON.stringify(S))}catch(e)
 window.claude?.hot?.snapshot?.(()=>S);
 
 async function load(){
- const r=await fetch('data.json');const total=+r.headers.get('content-length')||0;
+ const r=await fetch('data.json',{cache:'no-cache'});const total=+r.headers.get('content-length')||0;
  const rd=r.body.getReader(),parts=[];let got=0;
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=t('loadKB',{a:(got/1024|0)+' KB'+(total?' / '+(total/1024|0)+' KB':'')})}
  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
@@ -1927,7 +2017,10 @@ async function start(saved){
  prep();
  // the last known position keeps the plan on screen while the new one is on its way; places picked in earlier versions are dropped
  if(!S.place||S.place.src!=='gps'||!isFinite(S.place.lat)){S.place=null;S.ent=S.ext=null}else S.place.stale=true;
- buildCards();syncCtl();drawBase();$('load').remove();render();fit();bmInit();locate();
+ buildCards();syncCtl();drawBase();$('load').remove();render();fit();bmInit();
+ try{PZ=JSON.parse(localStorage.getItem('shutoPause')||'null')}catch(e){}
+ if(PZ&&PZ.S&&PZ.S.place&&D.pa&&D.pa[PZ.n]&&Date.now()-PZ.t<432e5&&navOK()&&!handoff)pzShow();
+ else{PZ=null;pauseClear();locate()}
  if(handoff){save();toast(t('handoff'))}
 }
 const h=window.claude?.hot;
