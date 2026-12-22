@@ -159,6 +159,9 @@ summary em{font-style:normal;font-weight:500;font-size:14px;color:var(--mute);mi
 .alt li span:last-child{color:var(--mute);text-align:right}
 .note{font-size:13.5px;color:var(--mute)}
 .note p{margin:6px 0}
+.onway{display:grid;gap:7px;margin:0 0 12px;font-size:14px}
+.onway span{display:flex;align-items:center;gap:9px;line-height:1.4}
+.onway svg{width:26px;height:26px;flex:none}
 .warn{background:var(--acc2);border-left:4px solid var(--acc);padding:8px 10px;border-radius:6px;font-size:14px;margin:10px 0}
 /* map chrome */
 .mapbtn{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
@@ -228,6 +231,20 @@ body.navon #map{cursor:default}
 .nvnext:empty{display:none}
 .nvgm{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:10px;background:#fff;color:var(--sign);font-weight:800;text-decoration:none}
 .nvgmw{grid-column:1/-1}
+.nvlane{grid-column:1/-1;display:flex;gap:4px;justify-content:center;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff59}
+.nvlane[hidden]{display:none}
+.nvlane span{width:36px;height:40px;border-radius:7px;background:#ffffff1f;display:grid;place-items:center;color:#ffffff70}
+.nvlane span.on{background:#fff;color:var(--sign)}
+.nvlane svg{width:30px;height:30px}
+.nval{margin-top:8px;display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:8px 16px 8px 10px;box-shadow:0 6px 18px #0004;max-width:620px;border:3px solid var(--alc,#d3232a)}
+.nval svg{width:50px;height:50px;flex:none}
+.nval b{display:block;font:800 25px/1.05 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%}
+.nval span{display:block;font-size:15px;font-weight:700;line-height:1.3}
+.nvspd{position:absolute;left:10px;bottom:calc(158px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.nvspd .lim{width:58px;height:58px;border-radius:50%;background:#fff;border:7px solid #d3232a;color:#123a8c;display:grid;place-items:center;font:800 23px/1 Archivo,sans-serif;box-shadow:0 3px 10px #0004}
+.nvspd .now{min-width:58px;text-align:center;border-radius:12px;background:var(--panel);padding:4px 6px 5px;font:800 22px/1 Archivo,sans-serif;box-shadow:0 3px 10px #0003}
+.nvspd .now small{display:block;font:500 11px/1.2 system-ui,sans-serif;color:var(--mute)}
+.nvspd .now.over{background:#d3232a;color:#fff}.nvspd .now.over small{color:#fff}
 .nvbadge{margin-top:8px;border:0;border-radius:99px;background:#000000c7;color:#fff;padding:7px 14px;font-size:14px;font-weight:700;max-width:620px;text-align:left}
 .nvbadge.warn{background:var(--acc)}
 .nvbadge[hidden]{display:none}
@@ -311,9 +328,11 @@ body.navon #map{cursor:default}
 <div id="nav" hidden>
  <div class="nvtop" role="status" aria-live="polite"><div class="in">
   <div class="nvico" id="nvIco" aria-hidden="true"></div><div class="nvd" id="nvD"></div><div class="nvi" id="nvI"></div>
-  <div class="nvnext" id="nvNext"></div><div id="nvGm" class="nvgmw"></div>
+  <div class="nvlane" id="nvLane" hidden></div><div class="nvnext" id="nvNext"></div><div id="nvGm" class="nvgmw"></div>
  </div></div>
+ <div class="nval" id="nvAl" role="status" hidden></div>
  <button class="nvbadge" id="nvBadge" hidden></button>
+ <div class="nvspd" aria-hidden="true"><div class="lim" id="nvLim" hidden></div><div class="now" id="nvNow" hidden></div></div>
  <button class="nvc" id="nvCenter" hidden></button>
  <div class="nvattr" id="nvAttr" hidden></div>
  <div class="nvbot">
@@ -460,7 +479,7 @@ const T={
  navOpenNote:['Claude 里的网页拿不到定位，所以导航在放到 GitHub 上的网页版里用。点上面的按钮会带着现在的地点和路线打开它，在那边点「开始导航」并允许使用位置。','Claudeの中のページは位置情報を使えないため、ナビはGitHubに置いたページ版で動きます。上のボタンで今の地点とルートのまま開くので、そこで「ナビ開始」を押して位置情報を許可してください。','Pages inside Claude can’t read your location, so navigation runs on the copy hosted on GitHub. The button opens it with this start point and route; tap Start navigation there and allow location access.'],
  navNo:['这个浏览器拿不到定位，没法导航。可以先点「模拟跑一遍」看看，或者用下面的谷歌地图。','このブラウザでは位置情報を使えないため、ナビできません。「シミュレーション」で確認するか、下のGoogleマップを使ってください。','This browser can’t provide your location, so it can’t navigate. Try Simulate, or use Google Maps below.'],
  sim:['模拟跑一遍','シミュレーション','Simulate the drive'],
- navNote:['从你现在的位置一路导航：一般道路逐个路口提示左转右转（带路口名），开进入口匝道；首都高上提示每个 JCT 和出口怎么走；下高速后不走收费路开回原地。全程语音播报，走错会重新规划，隧道里没有 GPS 时按车速推算位置。一般道路的路线由 FOSSGIS 的 Valhalla 服务计算，导航时会把你的位置和起终点坐标发给它。底图来自 OpenFreeMap，地图显示到哪里就从它的服务器下载哪里的地图。导航时屏幕保持常亮；切到别的应用后网页会暂停。','現在地からずっと案内します。一般道は交差点ごとに右左折を案内して入口のランプまで、首都高ではJCTと出口ごとの進み方、降りたあとは有料道路を使わずに元の場所まで。すべて音声付きで、間違えたらルートを引き直し、GPSが届かないトンネルでは速度から位置を推定します。一般道のルートはFOSSGISのValhallaで計算するため、ナビ中は現在地と出発・目的地の座標が送られます。背景地図はOpenFreeMapのもので、表示している範囲の地図をそのサーバーから読み込みます。ナビ中は画面が消えません。ほかのアプリに切り替えるとページが止まります。','Guides you all the way from where you are: turn by turn on the streets (with junction names) up the entrance ramp, each JCT and the exit on the Shuto, then back home avoiding tolls. Voice throughout, rerouting if you go wrong, and position estimated from your speed in tunnels with no GPS. The street routes come from the Valhalla service run by FOSSGIS, so your position and the start and end points are sent to it while navigating. The basemap comes from OpenFreeMap: the area on screen is downloaded from their server. The screen stays on; switching to another app pauses the page.'],
+ navNote:['从你现在的位置一路导航：一般道路逐个路口提示左转右转（带路口名和车道），前面有一時停止会提醒；首都高上提示每个 JCT 和出口怎么走，测速摄像头提前 1 公里预告；下高速后不走收费路开回原地。全程语音播报，走错会重新规划，隧道里没有 GPS 时按车速推算位置。一般道路的路线在你的手机上算，只有路网数据没加载出来时才改用 FOSSGIS 的 Valhalla 服务，那时会把你的位置和起终点坐标发给它。底图来自 OpenFreeMap，地图显示到哪里就从它的服务器下载哪里的地图。导航时屏幕保持常亮；切到别的应用后网页会暂停。','現在地からずっと案内します。一般道は交差点ごとに右左折を案内し（交差点名・車線付き）、一時停止も知らせます。首都高ではJCTと出口ごとの進み方を案内し、オービスは1km手前から予告します。降りたあとは有料道路を使わずに元の場所まで。すべて音声付きで、間違えたらルートを引き直し、GPSが届かないトンネルでは速度から位置を推定します。一般道のルートは端末の中で計算します。道路データを読み込めないときだけFOSSGISのValhallaを使い、その場合は現在地と出発・目的地の座標が送られます。背景地図はOpenFreeMapのもので、表示している範囲の地図をそのサーバーから読み込みます。ナビ中は画面が消えません。ほかのアプリに切り替えるとページが止まります。','Guides you all the way from where you are: turn by turn on the streets (with junction names and lanes) and a warning before stop signs, each JCT and the exit on the Shuto, speed cameras announced 1 km ahead, then back home avoiding tolls. Voice throughout, rerouting if you go wrong, and position estimated from your speed in tunnels with no GPS. Street routes are worked out on your device; only if the road data can’t be loaded does it use the Valhalla service run by FOSSGIS, and then your position and the start and end points are sent to it. The basemap comes from OpenFreeMap: the area on screen is downloaded from their server. The screen stays on; switching to another app pauses the page.'],
  orGM:['或者用谷歌地图','Googleマップを使う場合','Or use Google Maps'],
  dockGo:['▶ 导航','▶ ナビ','▶ Navigate'],
  handoff:['地点和路线已带过来，点「开始导航」','地点とルートを引き継ぎました。「ナビ開始」を押してください','Start point and route carried over. Tap Start navigation.'],
@@ -521,11 +540,22 @@ const T={
  sayNowS:['前方{i}','まもなく、{i}','Now {i}'],
  sayThenS:['，然后{i}','。続いて、{i}','; then {i}'],
  sayOffR:['已经下高速了，接下来开回{h}，约{d}。','首都高を降りました。ここから{h}まで約{d}です。','You’re off the Shuto. {h} is about {d} away.'],
+ aL:['向左前方','左方向','bear left'],aR:['向右前方','右方向','bear right'],
+ tuX:['在{x}{a}','{x}を{a}','{a} at {x}'],tuR:['，进入{r}','、{r}へ',' onto {r}'],
+ stopIn:['前方一時停止','この先一時停止','Stop sign ahead'],stopNow:['一時停止，停车确认','一時停止','Stop'],
+ camIn:['测速摄像头（オービス）','オービス（自動速度取締機）','Speed camera'],camV:['限速 {v}','制限速度 {v}','limit {v}'],
+ sayStop:['前方一時停止。','この先、一時停止です。','Stop sign ahead.'],
+ sayCam:['前方{d}有测速摄像头{v}。','{d}先、オービスがあります{v}。','Speed camera in {d}{v}.'],sayCamV:['，限速{v}','。制限速度{v}キロ',', limit {v}'],
+ drive:['{k} km · 约 {m} 分钟','{k} km・約{m}分','{k} km, about {m} min'],
+ sCam:['途中有 {n} 处已知的固定测速摄像头，导航时会提前预告','途中に既知の固定式オービスが{n}か所あります。ナビ中に事前に知らせます','{n} known fixed speed cameras on the way; navigation warns you in advance'],
+ sStop:['一般道路上有 {n} 处一時停止','一般道の一時停止 {n}か所','{n} stop signs on the streets'],
+ iRoad:['一般道路：一都三县共 {k} 万 km 道路的数据放在这个网站里，路线直接在你的手机上算，位置不会发给别人。一時停止 {s} 处、单行、禁止转弯、限速和按时段禁行来自警方的交通规制数据（2026 年 10 月版）：出典「交通規制情報」（公益財団法人日本道路交通情報センター）を加工して作成。规制会变，数据也有漏，以路上的标志标线为准。','一般道：一都三県 約{k}万kmの道路データをこのサイトに置き、ルートは端末の中で計算します。位置情報は外に送りません。一時停止{s}か所・一方通行・右左折禁止・制限速度・時間帯の通行禁止は警察の交通規制データ（2026年10月版）によります。出典：「交通規制情報」（公益財団法人日本道路交通情報センター）を加工して作成。規制は変わることがあり、漏れもあります。実際の標識・標示に従ってください。','Streets: data for about {k}0,000 km of roads in Tokyo, Kanagawa, Saitama and Chiba is kept on this site and routes are worked out on your device; your position goes to nobody. {s} stop signs, one-way streets, turn bans, speed limits and timed closures come from police regulation data (October 2026): made by processing 「交通規制情報」, Japan Road Traffic Information Center. Rules change and the data has gaps: follow the signs on the road.'],
+ iCam:['测速摄像头：位置来自 OpenStreetMap 和公开报道，只有固定式的，不全；移动式的没法预告。看到预告或没看到预告，都按限速开。','オービス：位置はOpenStreetMapと公開記事によるもので、固定式だけです。すべては載っておらず、移動式は予告できません。予告の有無にかかわらず制限速度を守ってください。','Speed cameras: positions come from OpenStreetMap and published articles, fixed ones only and not all of them; mobile ones can’t be announced. Keep to the limit either way.'],
  routing:['正在算一般道路的路线…','一般道のルートを検索中…','Finding the street route…'],
  surfFail:['一般道路的路线没拿到（没网或服务器忙）：先按箭头走，或用谷歌地图','一般道のルートを取得できません（通信状況かサーバー混雑）。矢印の方向へ進むか、Googleマップを使ってください','Couldn’t get the street route (no connection or the server is busy): follow the arrow, or use Google Maps'],
  onShuto:['已经上了首都高，沿地图上的路线继续','首都高に乗りました。地図のルートに沿って進んでください','You’re on the Shuto: follow the route on the map'],
  toRoute:['开到地图上的路线上就开始逐个路口提示','地図のルートに乗ると交差点ごとに案内します','Get onto the route on the map and turn-by-turn starts'],
- attr:['一般道路路线：Valhalla（FOSSGIS）· 地图 © OpenStreetMap 贡献者','一般道のルート：Valhalla（FOSSGIS）・地図 © OpenStreetMap 貢献者','Street routing: Valhalla (FOSSGIS) · map © OpenStreetMap contributors'],
+ attr:['道路 © OpenStreetMap 贡献者 · 交通规制：JARTIC 数据加工','道路 © OpenStreetMap 貢献者・交通規制：JARTICのデータを加工','Roads © OpenStreetMap contributors · regulations: processed JARTIC data'],
  fixMap:['报告地图错误','地図の誤りを報告','Report a map error'],
  bmA:['底图','背景地図','Basemap'],
 };
@@ -858,16 +888,17 @@ function render(){
  <div class="stats">
   <div class="stat fee"><b>¥${ex.y.toLocaleString()}</b><span>${esc(t('fee'))}</span></div>
   <div class="stat"><b>${km(total)}</b><span>${esc(t('dist'))}</span></div>
-  <div class="stat"><b>${minutes}</b><span>${esc(t('mins'))}</span></div>
+  <div class="stat"><b id="minT">${minutes}</b><span>${esc(t('mins'))}</span></div>
  </div>
  ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('navOpen'))}</a><p class="note">${esc(t('navOpenNote'))}</p>`:''}
  <div class="btns"><button id="simBtn">${esc(t('sim'))}</button></div>
  <ol class="steps">
-  <li class="go1">${t('s1',{h:esc(home),i:esc(inN)})} <small>${esc(t('line',{k:km(en.ds)}))}</small></li>
+  <li class="go1">${t('s1',{h:esc(home),i:esc(inN)})} <small id="sA">${esc(t('line',{k:km(en.ds)}))}</small></li>
   ${mids}
   <li class="bk1">${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>
-  <li class="bk1">${esc(t('s5',{h:home}))} <small>${esc(t('line',{k:km(ex.ds)}))}</small></li>
+  <li class="bk1">${esc(t('s5',{h:home}))} <small id="sC">${esc(t('line',{k:km(ex.ds)}))}</small></li>
  </ol>
+ <div class="onway" id="onway" hidden></div>
  ${course&&(cur.sp?cur.stops.some(st=>SPOTS[st.id].pa):true)?`<p class="warn">${esc(t('paWarn'))}</p>`:''}
  <div class="dets">
  ${det('altIn',inN,`<ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t('altInL',{a:km(c.ds),b:km(c.ap)}))}</span></li>`).join('')}</ul>`)}
@@ -880,6 +911,7 @@ function render(){
  ${det('info','',`<div class="note">
   <p>${esc(t('i1'))}</p><p>${t('i2')}</p><p>${esc(t('i3'))}</p>
   <p>${t('i4',{d:esc(D.built),a:`<a href="https://www.shutoko.jp/traffic/" target="_blank" rel="noopener">${esc(t('i4a'))}</a>`})}</p>
+  <p>${esc(t('iRoad',{k:18,s:LI===2?'363,000':'36万'}))}</p><p>${esc(t('iCam'))}</p>
   <p>${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a></p>
   <p>${esc(t('i5'))}</p></div>`)}</div>`;
  res.querySelectorAll('[data-ent]').forEach(li=>li.onclick=()=>{S.ent=+li.dataset.ent;S.ext=null;save();render();fit()});
@@ -890,7 +922,18 @@ function render(){
   (ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('dockGo'))}</a>`:`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
  for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=()=>navStart(false);
  $('simBtn').onclick=()=>navStart(true);
- drawRoute();
+ drawRoute();surfPlan(cur);
+}
+// after the plan is on screen: the street legs, their length and time, and what to expect on the way
+async function surfPlan(c){
+ const R=routeOfPlan(c);if(!R)return;c.R=R;const fix={lat:c.H[0],lon:c.H[1],hd:null},put=(id,L)=>{const e=$(id);if(e&&L)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))})};
+ const [A,C]=await Promise.all([ownLeg(0,fix,R,c.H).catch(()=>null),ownLeg(2,null,R,c.H).catch(()=>null)]);if(cur!==c)return;
+ await Promise.all([R,A,C].map(x=>x&&camsOn(x)));if(cur!==c)return;
+ c.sA=A;c.sC=C;put('sA',A);put('sC',C);
+ if(A&&C&&$('minT'))$('minT').textContent=Math.round((A.time+C.time)/60+R.len/EXP/60);
+ const nc=R.cams.length+(A?A.cams.length:0)+(C?C.cams.length:0),ns=(A?A.stops.length:0)+(C?C.stops.length:0),e=$('onway');
+ if(e){e.innerHTML=(nc?`<span>${ICAM}${esc(t('sCam',{n:nc}))}</span>`:'')+(ns?`<span>${ISTOP}${esc(t('sStop',{n:ns}))}</span>`:'');e.hidden=!e.innerHTML}
+ if(!NV)drawRoute();
 }
 function toast(s){const el=$('toast');el.textContent=s;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
 
@@ -997,6 +1040,7 @@ function legend(){
  const it=(c,k)=>`<span><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M3 6H31" stroke="${COL[c]}" stroke-width="7" stroke-linecap="round"/><path d="M9 3l4 3-4 3M21 3l4 3-4 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(t(k))}</span>`;
  el.innerHTML=it('go','lgGo')+it('lap',cur.sp?'lgVia':'lgLap')+it('back','lgBack');
 }
+function camMark(q){const g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('rect',{x:-10,y:-10,width:20,height:20,rx:5,fill:'#1a4fa3',stroke:'#fff','stroke-width':2},g);mk('path',{d:'M-6.5 -3.5H2.5V4.5H-6.5ZM2.5 -.8L6.5 -3.2V4.2L2.5 1.8Z',fill:'#fff'},g)}
 function homeMark(){
  const p=S.place;if(!p)return;
  if(p.src==='gps'){if(p.acc){const q=PX(p.lat,p.lon);mk('circle',{cx:q[0],cy:q[1],r:Math.min(p.acc,3000),fill:'#1a73e8','fill-opacity':.12,stroke:'#1a73e8','stroke-opacity':.5,'vector-effect':'non-scaling-stroke'},gRoute)}
@@ -1010,7 +1054,9 @@ function drawRoute(){
  if(!cur){homeMark();place();return}
  const {en,ex,loopE,H}=cur;
  leg(ptsOf(loopE),'lap',{w:7.5});leg(ptsOf(en.apE),'go',{w:6});leg(ptsOf(ex.E),'back',{w:5.5});
- hop(H,en.e.p,'go',t('lgGo'),.42);hop(ex.x.p,H,'back',t('lgBack'),.42);
+ if(cur.sA)leg(cur.sA.P,'go',{w:6,surf:1});else hop(H,en.e.p,'go',t('lgGo'),.42);
+ if(cur.sC)leg(cur.sC.P,'back',{w:5.5,surf:1});else hop(ex.x.p,H,'back',t('lgBack'),.42);
+ for(const X of [cur.R,cur.sA,cur.sC])if(X)for(const c of X.cams||[])camMark(posAt(X,c.s));
  if(cur.sp)cur.stops.forEach((st,i)=>{const p=cur.pas.find(a=>a[0]===st.id);marker(p?[p[1],p[2]]:cur.wps[i].p,spotN(st.id),'spot').querySelector('.no').textContent=i+1});
  else for(const p of cur.pas)marker([p[1],p[2]],paName(p[0]),'pa');
  marker(en.e.p,rampName(en.e.n),'in');marker(ex.x.p,rampName(ex.x.n),'out');homeMark();
@@ -1261,6 +1307,7 @@ function infoEvents(R,pas,lapStarted){
  return ev.sort((a,b)=>a.s-b.s);
 }
 function instr(m){
+ if(m.loc)return turnTxt(m);
  if(m.type==='turn')return m.ent?t('entTxt',{a:t(VACT[m.ic]||'goS'),i:rampName(m.entN||(NV?NV.entName:''))}):m.txt;
  const s=t(m.side==='L'?'keepL':m.side==='R'?'keepR':'keepM');
  if(m.type==='exit')return t('exitTxt',{s,x:rampName(m.x||NV&&NV.exitName||'')});
@@ -1287,7 +1334,51 @@ function say(txt,urgent){
   if(urgent||(NV&&NV.sim))speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
 }
 
-/* surface streets: turn-by-turn from Valhalla on the FOSSGIS server (OSM data; their policy: show the attribution,
+/* surface streets: routes worked out here by router.js (a worker) on the road data served beside the page.
+   Everything below that talks to Valhalla is only the way out when that data can't be loaded. */
+let RW=null,rwN=0;const rwQ=new Map();
+function ask(q){return new Promise((ok,no)=>{
+ if(RW===false){no(new Error('no worker'));return}
+ if(!RW)try{RW=new Worker('router.js');RW.onmessage=e=>{const w=rwQ.get(e.data.id);if(!w)return;rwQ.delete(e.data.id);clearTimeout(w.tm);e.data.err?w.no(new Error(e.data.err)):w.ok(e.data)};
+  RW.onerror=()=>{RW=false;for(const w of rwQ.values()){clearTimeout(w.tm);w.no(new Error('worker'))}rwQ.clear()}}catch(e){RW=false;no(e);return}
+ const id=++rwN;rwQ.set(id,{ok,no,tm:setTimeout(()=>{rwQ.delete(id);no(new Error('slow'))},25000)});RW.postMessage({...q,id})})}
+const LLp=p=>{const [lat,lon]=UN(p.x,p.y);return{lat,lon}};
+function ownLeg(kind,fix,R,home){
+ const n=R.len,h={lat:home[0],lon:home[1]};enLoad();
+ return ask(kind===0?{from:fix,to:fix,ramp:{...LLp(R.P[0]),hd:brg(R.P[0],posAt(R,20))}}:fix?{from:fix,to:h}:{off:{...LLp(R0(R)),hd:brg(posAt(R,n-20),R0(R))},from:h,to:h}).then(r=>{
+  const l=r.leg,L={local:true,kind,len:l.len,time:l.time,P:l.P.map(p=>({x:p[0],y:p[1],s:p[2],k:0})),M:[],roads:l.roads,stops:l.stops.map(s=>({s})),lim:l.lim,sig:l.sig,d:kind?0:Math.max(0,l.len-(l.M.length&&l.M[l.M.length-1].last?l.M[l.M.length-1].s:l.len))};
+  for(const m of l.M)L.M.push(m.last?{s:m.s,type:'turn',ent:true,ic:m.ic,ln:m.ln}:{s:m.s,type:'turn',loc:true,ic:m.ic,d:m.d,x:m.x,road:m.road,ln:m.ln});
+  if(kind===2)L.M.push({s:l.len,type:'arr',ic:'flag'});return L})}
+const setLeg=(v,kind,L)=>{v[kind?'C':'A']=L;v.surfErr=0;camsOn(L);if(v.phase===kind){v.s=null;v.mi=0;v.off=0}drawNav();return L};
+function streetLeg(kind,fix,val){const v=NV,key=kind?'C':'A';v[key+'busy']=true;
+ return ownLeg(kind,fix,v.R,v.home).then(L=>{if(NV!==v)return null;v[key+'busy']=false;return setLeg(v,kind,L)},()=>{if(NV!==v)return null;v[key+'busy']=false;return val()})}
+const fixOf=f=>({lat:f.lat,lon:f.lon,hd:f.heading??f.hd??null});
+const legA=(from,foot)=>foot?legAval(from,foot):streetLeg(0,fixOf(from),()=>legAval(from));
+const legC=()=>streetLeg(2,null,legCval);
+// what a turn on the streets says
+const EN=new Map();
+const enLoad=()=>LI!==2||EN.size?null:fetch('roads-en.json').then(r=>r.json()).then(o=>{for(const k in o)EN.set(k,o[k])}).catch(()=>{});
+const stName2=n=>LI===2?EN.get(n)||n:n;
+function turnTxt(m){
+ const a=m.ic==='L'||m.ic==='R'?t(Math.abs(m.d)>26?(m.ic==='L'?'aL':'aR'):(m.ic==='L'?'keepL':'keepR')):t(VACT[m.ic]||'goS');
+ return(m.x?t('tuX',{x:stName2(m.x),a}):a)+(m.road?t('tuR',{r:stName2(m.road)}):'')}
+
+/* speed cameras: known fixed ones, matched to the route by place and direction */
+let CAMS=null;
+const camLoad=()=>CAMS||(CAMS=fetch('cams.json').then(r=>r.ok?r.json():{cams:[]}).catch(()=>({cams:[]})));
+async function camsOn(L){
+ if(!L||L.cams)return L;L.cams=[];const {cams}=await camLoad(),o=[];
+ for(const c of cams){const [x,y]=PX(c.p[0],c.p[1]);let b=null;
+  for(let i=0;i<L.P.length-1;i++){const p=L.P[i],q=L.P[i+1];if(Math.min(p.x,q.x)>x+45||Math.max(p.x,q.x)<x-45||Math.min(p.y,q.y)>y+45||Math.max(p.y,q.y)<y-45)continue;
+   const [f,d]=proj(x,y,p.x,p.y,q.x,q.y);if(d>(c.r||30)||c.h!=null&&Math.abs(adiff(brg(p,q),c.h))>50)continue;const s=p.s+(q.s-p.s)*f;if(b&&s-b.s>2000){o.push(b);b=null}if(!b||d<b.d)b={s,d,v:c.v||0,p:c.p}}
+  if(b)o.push(b)}
+ L.cams=o.sort((a,b)=>a.s-b.s);if(NV&&(L===NV.R||L===NV.A||L===NV.C))drawNav();return L}
+// speed limits along the Shuto route, from the road data
+function limitsOn(R){
+ const pts=[],S=[];for(let s=30;s<R.len;s+=150){const p=posAt(R,s),q=UN(p.x,p.y);pts.push([q[0],q[1],brg(posAt(R,s-15),posAt(R,s+15))]);S.push(s)}
+ ask({pts}).then(r=>{const o=[];r.lim.forEach((v,i)=>{const l=o[o.length-1];if(!l||l[1]!==v&&v)o.push([Math.max(0,S[i]-75),v])});R.lim=o},()=>{})}
+
+/* surface streets, second choice: turn-by-turn from Valhalla on the FOSSGIS server (OSM data; their policy: show the attribution,
    at most one request a second, light use only). Leg A runs to a point 60 m up the entrance ramp, with the ramp's
    heading, so the route comes in from the side the ramp can be entered from; leg C starts on the exit ramp and
    avoids tolls and expressways, so it doesn't send you back onto the Shuto for a second toll.
@@ -1347,7 +1438,7 @@ const ll6=p=>{const [la,lo]=UN(p.x,p.y);return{lat:+la.toFixed(6),lon:+lo.toFixe
 // (代々木入口's ramp is 63 m long), and the route then goes up another entrance and along the expressway to it
 // If that still comes in along an expressway (a ramp lying right beside its expressway), the fallback ends on the street
 // at the ramp's foot (no expressway or ramp may be snapped to) and the page itself says where to turn in.
-function legA(from,foot){
+function legAval(from,foot){
  const R=NV.R;let ramp=0;for(let k=0;k<R.edges.length&&E[R.edges[k]].link;k++)ramp=R.eS[k]+E[R.edges[k]].len;
  const d=foot?0:Math.max(10,Math.min(60,ramp/2));
  const to=foot?{...ll6(R.P[0]),search_filter:{exclude_ramp:true,max_road_class:'trunk'}}
@@ -1355,7 +1446,7 @@ function legA(from,foot){
  return reqLeg(0,from,to,{d,foot});
 }
 // leg C starts halfway down the exit ramp (at most 50 m before its foot), for the same reason
-function legC(){
+function legCval(){
  const R=NV.R,n=R.len;let ramp=0;for(let k=R.edges.length-1;k>=0&&E[R.edges[k]].link;k--)ramp=n-R.eS[k];
  const d=Math.max(10,Math.min(50,ramp/2));
  return reqLeg(2,{...ll6(posAt(R,n-d)),heading:Math.round(brg(posAt(R,n-d-15),posAt(R,n-d+15))),heading_tolerance:45},{lat:NV.home[0],lon:NV.home[1]},{d});
@@ -1371,7 +1462,7 @@ function reqLeg(kind,from,to,o){
    if(ut.length&&NV===v)try{const l2=await valRoute(from,to,{exclude_locations:ut});if(!uTurns(l2).length&&l2.summary.length<leg.summary.length*2+1.5)leg=l2}catch(e){}
    if(NV!==v)return null;const L=buildSurf(leg,kind,{from,to,o});if(!L)throw new Error('empty');
    // a route to the entrance that is on an expressway before its last stretch went up the wrong entrance: aim at the ramp's foot
-   if(kind===0&&L.hw&&!o.foot){v[key+'busy']=false;return legA(from,true)}
+   if(kind===0&&L.hw&&!o.foot){v[key+'busy']=false;return legAval(from,true)}
    L.d=o.d||0;v[key]=L;v.surfErr=0;if(v.phase===kind){v.s=null;v.mi=0;v.off=0}drawNav();return L})
   .catch(()=>{if(NV===v)v.surfErr=Date.now();return null})
   .finally(()=>{if(NV===v)v[key+'busy']=false});
@@ -1416,7 +1507,7 @@ function navStart(sim){
  const v=NV;
  if(sim){NV.Atried=true;NV.Ap=legA({lat:cur.H[0],lon:cur.H[1]})}
  else setTimeout(()=>{if(NV===v&&!v.Atried){v.Atried=true;legA({lat:v.home[0],lon:v.home[1]})}},6000);
- legC();
+ legC();camsOn(R);limitsOn(R);
  if(sim)simStart();
  else{
   try{NV.watch=navigator.geolocation.watchPosition(
@@ -1513,7 +1604,7 @@ function offSurf(f,hd){
  // already up on the Shuto (another entrance than planned): no street route; the Shuto route picks it up
  if(kind===0){const [x,y]=PX(f.lat,f.lon);if(netMatch(x,y,hd,f.acc))return}
  NV.rrAt=Date.now();const v=NV;
- reqLeg(kind,fixLoc(f,hd),L.q.to,L.q.o).then(n=>{if(n&&NV===v){v.rerouted=Date.now();say(t('sayReroute'),true)}});
+ (L.local?streetLeg(kind,{lat:f.lat,lon:f.lon,hd},()=>kind?reqLeg(2,fixLoc(f,hd),{lat:NV.home[0],lon:NV.home[1]},{}):legAval(fixLoc(f,hd))):reqLeg(kind,fixLoc(f,hd),L.q.to,L.q.o)).then(n=>{if(n&&NV===v){v.rerouted=Date.now();say(t('sayReroute'),true)}});
 }
 function navHome(){
  if(!NV||NV.phase===2)return;navZoom(2);NV.phase=2;NV.left=false;NV.s=null;NV.sShow=0;NV.mi=0;NV.off=0;
@@ -1537,7 +1628,7 @@ function reroute(ei,x,y,hd,acc){
  const m=routeMatch(R2,x,y,hd,acc,0,1500,null);
  NV.R=R2;NV.s=m?m.s:0;NV.sShow=NV.s;NV.tFix=Date.now();NV.mi=0;NV.off=0;NV.offE=null;NV.left=false;
  NV.info=infoEvents(R2,NV.pas,pre!==0).filter(ev=>!((ev.k==='pa'||ev.k==='spot')&&NV.paDone.has(ev.n)));
- NV.rerouted=Date.now();say(t('sayReroute'),true);drawNav();return true;
+ NV.rerouted=Date.now();say(t('sayReroute'),true);camsOn(R2);limitsOn(R2);drawNav();return true;
 }
 function navFrame(ts){
  if(!NV)return;NV.raf=requestAnimationFrame(navFrame);
@@ -1563,7 +1654,7 @@ function navTick(){
  NV.car=[x,y];NV.hd=hd;
  if(hd!=null)NV.rot=NV.rot==null?hd:(NV.rot+adiff(hd,NV.rot)*0.3+360)%360;
  if(NV.follow){const [W,Hh]=size(),vh=view.w*Hh/W;view.x=x-view.w/2;view.y=y-vh*(navRot()?0.64:0.5)}
- drawCar();navRem();place();navBanner();navSpeak();
+ drawCar();navRem();place();navBanner();navAlerts();navSpeak();
 }
 const legR=()=>NV.phase===1?NV.R:NV.phase===0?NV.A:NV.C;
 function drawCar(){
@@ -1583,6 +1674,9 @@ function drawNav(){
  NV.gLine=mk('path',{fill:'none',stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'3 8','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
  NV.remAt=-1e9;
  for(const X of legs)for(const m of X.M){if(m.type==='arr')continue;const q=posAt(X,m.s),g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('circle',{r:X===R?6:5,fill:'#fff',stroke:X===R?'var(--sign)':'var(--acc)','stroke-width':3},g)}
+ for(const X of legs){
+  for(const c of X.stops||[]){const q=posAt(X,c.s),g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('path',{d:'M-8.5 -8H8.5L0 7.5Z',fill:'#d3232a',stroke:'#fff','stroke-width':2,'stroke-linejoin':'round'},g)}
+  for(const c of X.cams||[])camMark(posAt(X,c.s))}
  $('nvAttr').hidden=!(NV.A||NV.C||bmOn);
  NV.info.filter(ev=>ev.k==='pa').forEach(ev=>marker(ev.p,paName(ev.n),'pa'));
  NV.info.filter(ev=>ev.k==='spot').forEach(ev=>marker(ev.p,paName(ev.n),'spot').querySelector('.no').textContent='★');
@@ -1624,10 +1718,11 @@ function navBanner(){
   else if(NV.left&&NV.phase===1){main=t('leftShuto');next=t('leftSub')}
   else{main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName});next=NV.arrived?'':why||(L?t('toRoute'):t('homeSub'))}
  }
+ const lm=on&&!NV.arrived&&L.M[NV.mi],lh=lm&&lm.ln&&lm.s-s<450?laneHtml(lm):'';setH('nvLane',lh);$('nvLane').hidden=!lh;
  setH('nvIco',ico);setT('nvD',d);setT('nvI',main);setT('nvNext',next);setH('nvGm',gm);
  // bottom: where you are, lap progress, what is left
  const street=()=>{let n='';for(const r of L.roads){if(r.s>s+5)break;if(r.nm)n=r.nm}return n};
- setT('nvRoad',NV.left?t('leftShuto'):NV.phase===1?curRoad():(on&&street())||t(NV.phase?'ph2':'ph0'));
+ setT('nvRoad',NV.left?t('leftShuto'):NV.phase===1?curRoad():(on&&stName2(street()))||t(NV.phase?'ph2':'ph0'));
  const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
  $('nvBarW').hidden=!lap;let lt='';
  if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t(S.loop==='SP'?'tourProg':'lapProg',{a:km(dn),b:km(tot)})}
@@ -1647,6 +1742,32 @@ function navBanner(){
  else if(NV.weak)bd=t('weak');
  const B=$('nvBadge');B.hidden=!bd;setT('nvBadge',bd);B.classList.toggle('warn',warn);
 }
+// lanes: the ones to be in are lit
+const LARR={t:'M12 21V4M7.5 8.5 12 4l4.5 4.5',l:'M15 21v-9q0-3-3-3H5M9 5 5 9l4 4',r:'M9 21v-9q0-3 3-3h7M15 5l4 4-4 4',a:'M14 21v-8L7 6M7 11V6h5',b:'M10 21v-8l7-7M17 11V6h-5',u:'M17 21V10a4.5 4.5 0 0 0-9 0v6M4.5 12.5 8 16l3.5-3.5'};
+function laneHtml(m){
+ const L=m.ln.split('|');if(L.length<2)return'';const want={TL:'la',L:'al',TR:'rb',R:'br',U:'ur',S:'t'}[m.ic]||'t';
+ let on=L.map(x=>[...x].some(c=>want.includes(c)));if(!on.some(Boolean)){if(m.ic==='L'||m.ic==='R')on=L.map(x=>x===''||x.includes('t'));if(!on.some(Boolean))return''}
+ return L.map((x,i)=>`<span class="${on[i]?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${[...(x||'t')].map(c=>`<path d="${LARR[c]||LARR.t}" ${on[i]&&!want.includes(c)&&x.length>1?'opacity=".3"':''}/>`).join('')}</svg></span>`).join('')}
+const ISTOP='<svg viewBox="0 0 50 50"><path d="M5 9h40L25 44Z" fill="#d3232a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="25" y="22" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">止まれ</text></svg>';
+const ICAM='<svg viewBox="0 0 50 50"><rect x="2" y="2" width="46" height="46" rx="11" fill="#1a4fa3"/><rect x="9" y="17" width="26" height="18" rx="4" fill="#fff"/><path d="M35 23l8-5v16l-8-5z" fill="#fff"/><circle cx="19" cy="26" r="5" fill="#1a4fa3"/><path d="M12 10h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+// stop signs and cameras coming up on the leg being driven: shown and spoken in time
+function navAlerts(){
+ const L=legR(),on=L&&NV.s!=null&&!NV.left&&!NV.arrived,s=NV.sShow,mult=NV.sim?NV.mult:1,v=NV.v/mult;let h='',col='',limAt=x=>{let r=0;for(const [a,y] of L.lim||[]){if(a>x+5)break;r=y}return r};
+ if(on){
+  const hwy=NV.phase===1,cam=(L.cams||[]).find(c=>c.s>s-20),dc=cam?cam.s-s:1e9;if(cam&&!cam.v)cam.v=limAt(cam.s);
+  if(dc<(hwy?1300:500)){
+   h=`${ICAM}<div><b>${fmtD(dc)}</b><span>${esc(t('camIn'))}${cam.v?' · '+esc(t('camV',{v:cam.v})):''}</span></div>`;col='#1a4fa3';
+   const far=hwy?1050:420,nr=Math.max(hwy?320:140,v*12);
+   for(const [i,d] of [[1,far],[2,nr]])if(dc<=d&&!((cam.said||0)&i)){cam.said=i===2?3:(cam.said||0)|1;if(dc>40)say(t('sayCam',{d:spokenD(dc),v:cam.v?t('sayCamV',{v:cam.v}):''}));break}}
+  const st=(L.stops||[]).find(c=>c.s>s-6),ds=st?st.s-s:1e9;
+  if(ds<Math.max(90,v*11)){
+   h=`${ISTOP}<div><b>${ds<12?'STOP':fmtD(ds)}</b><span>${esc(t(ds<12?'stopNow':'stopIn'))}</span></div>`;col='#d3232a';
+   if(!st.said&&ds<Math.max(65,v*7)){st.said=1;say(t('sayStop'))}}}
+ const A=$('nvAl');if(NV.shown.al!==h){NV.shown.al=h;A.innerHTML=h;A.hidden=!h;A.style.setProperty('--alc',col)}
+ const lim=on?limAt(s):0;
+ setT('nvLim',lim||'');$('nvLim').hidden=!lim;
+ const kmh=on||NV.gps?Math.round(v*3.6):0,W=$('nvNow');setH('nvNow',`${kmh}<small>km/h</small>`);W.hidden=!(on||NV.gps);W.classList.toggle('over',!!lim&&kmh>lim+3);
+}
 const g0=()=>NV.gps||NV.dr;
 function navSpeak(){
  const L=legR();if(NV.left||NV.arrived||!L||NV.s==null)return;
@@ -1656,7 +1777,7 @@ function navSpeak(){
    lv=d<=near?2:d<=mid?1:d<=(surf?800:2000)&&d>mid+(surf?200:400)?0:-1;
   if(lv>=0&&!(((m.said||0)>>lv)&1)){m.said=(1<<(lv+1))-1;const m2=L.M[NV.mi+1];
    // street turns use Valhalla's own wording (short form), the Shuto ones ours
-   const say1=x=>x.type==='turn'&&!x.ent?lc1(x.va):lc1(instr(x));
+   const say1=x=>x.va?lc1(x.va):lc1(instr(x));
    let txt=surf?(lv===2?t('sayNowS',{i:say1(m)}):t('sayInS',{d:spokenD(d),i:say1(m)})):(lv===2?t('sayNow',{i:instr(m)}):t('sayIn',{d:spokenD(d),i:instr(m)}));
    if(m2&&m2.type!=='arr'&&m2.s-m.s<(surf?150:600))txt+=surf?t('sayThenS',{i:say1(m2)}):t('sayThen',{i:instr(m2)});
    say(txt,lv===2)}}
@@ -1674,7 +1795,7 @@ function navLabels(){
  if(NV)NV.shown={};
 }
 // street directions come in the language they were asked in: ask again for the legs still ahead
-function navRelang(){for(const [k,key] of [[0,'A'],[2,'C']]){const L=NV[key];if(L&&!NV[key+'busy']&&NV.phase<=k)reqLeg(k,L.q.from,L.q.to,L.q.o)}}
+function navRelang(){for(const [k,key] of [[0,'A'],[2,'C']]){const L=NV[key];if(L&&!L.local&&!NV[key+'busy']&&NV.phase<=k)reqLeg(k,L.q.from,L.q.to,L.q.o)}}
 function navFollow(v){if(!NV)return;NV.follow=v;$('nvCenter').hidden=v}
 $('nvVoice').onclick=()=>{S.voice=!S.voice;save();if(!S.voice)try{speechSynthesis.cancel()}catch(e){}navLabels()};
 $('nvEnd').onclick=()=>navEnd();
