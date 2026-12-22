@@ -51,10 +51,10 @@ function decTile(u,tl){
 G.idx=new Map();
 const tileOf=(lat,lon)=>{const [W,S,E,N]=IDX.box;return lat<S||lat>=N||lon<W||lon>=E?-1:Math.floor((lat-S)/IDX.dy)*IDX.nx+Math.floor((lon-W)/IDX.dx)};
 async function need(list){
- const w=[...new Set(list)].filter(t=>t>=0&&IDX.tiles[t]&&!tiles.has(t));
- if(!w.length)return;
- const got=w.map(t=>slice(...IDX.tiles[t]).then(gun));w.forEach((t,i)=>tiles.set(t,got[i]));
- try{const r=await Promise.all(got);r.forEach((u,i)=>decTile(u,w[i]))}catch(e){w.forEach(t=>tiles.delete(t));throw e}
+ // several routes are asked for at once: a tile another one is still loading has to be waited for as well
+ const w=[...new Set(list)].filter(t=>t>=0&&IDX.tiles[t]);
+ for(const t of w)if(!tiles.has(t)){const p=slice(...IDX.tiles[t]).then(gun).then(u=>decTile(u,t));tiles.set(t,p);p.catch(()=>tiles.delete(t))}
+ await Promise.all(w.map(t=>tiles.get(t)));
 }
 // all tiles touching a box round these points, m metres wider
 function around(pts,m){const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),dy=m/KY,dx=m/KX,o=[];
@@ -65,8 +65,9 @@ function around(pts,m){const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),dy=m/KY,dx=
 
 /* ---------- main roads only: which way to go over long distances ---------- */
 let MAIN=null;
-async function main(){
- if(MAIN)return MAIN;const r=await fetch(base+'roads-main.bin');if(!r.ok)throw new Error('no main roads');const u=await gun(await r.arrayBuffer());
+const main=()=>MAIN||(MAIN=mainLoad().catch(e=>{MAIN=null;throw e}));
+async function mainLoad(){
+ const r=await fetch(base+'roads-main.bin');if(!r.ok)throw new Error('no main roads');const u=await gun(await r.arrayBuffer());
  let p=0;const vi=()=>{let r=0,m=1,b;do{b=u[p++];r+=(b&127)*m;m*=128}while(b>127);return r},vz=()=>{const v=vi();return v%2?-(v+1)/2:v/2};
  const n=vi(),lat=new Float64Array(n),lon=new Float64Array(n),adj=Array.from({length:n},()=>[]);let a=0,b=0;
  for(let i=0;i<n;i++){a+=vz();b+=vz();lat[i]=a/1e6;lon[i]=b/1e6}
@@ -74,7 +75,7 @@ async function main(){
  for(let i=0;i<m;i++){f+=vi();const t=f+vz(),one=u[p++],L=vi(),tm=vi(),mid=[];let y=Math.round(lat[f]*1e4),x=Math.round(lon[f]*1e4);
   for(let k=vi();k>0;k--){y+=vz();x+=vz();mid.push([y/1e4,x/1e4])}
   if(one!==2)adj[f].push([t,tm,mid]);if(one!==1)adj[t].push([f,tm,mid])}
- return MAIN={n,lat,lon,adj}}
+ return{n,lat,lon,adj}}
 class Heap{constructor(){this.k=[];this.v=[]}get size(){return this.k.length}
  push(k,v){const K=this.k,V=this.v;let i=K.length;K.push(k);V.push(v);while(i){const p=(i-1)>>1;if(K[p]<=k)break;K[i]=K[p];V[i]=V[p];i=p}K[i]=k;V[i]=v}
  pop(){const K=this.k,V=this.v,r=V[0],k=K.pop(),v=V.pop(),n=K.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&K[c+1]<K[c])c++;if(K[c]>=k)break;K[i]=K[c];V[i]=V[c];i=c}K[i]=k;V[i]=v}return r}}
@@ -113,8 +114,10 @@ function clock(now){                                    // which of the time win
  const d=new Date(now+324e5),m=d.getUTCHours()*60+d.getUTCMinutes(),wd=d.getUTCDay(),sat=wd===6,sun=wd===0;
  const day=c=>{let h=false;[...c].reverse().forEach((x,i)=>{if(x!=='1')return;h=h||(i===0||i===1?sat||sun:i===2||i===4?sun:i===3?sat:false)});return h};
  ACT=WIN.map(w=>w.some(([a,b,dd,xx])=>(a<=b?m>=a-5&&m<b:m>=a-5||m<b)&&(!dd||day(dd))&&!(xx&&day(xx))))}
-function edgeCost(s){const e=s>>1,c=cls(e);let v=V[c];const sp=G.sp[e];if(sp)v=Math.min(v,sp/3.6*.82);if(link(e)&&c>1)v=Math.min(v,7.5);
- let t=G.el[e]/v*FEEL[c];if(toll(e))t+=900;if(s&1?G.sb[e]:G.sf[e])t+=4;const w=G.tb[e];if(w>=0&&ACT[w])t=t*6+400;if(G.md[e])t+=5*G.md[e].length;return t}
+// the search also pays for toll roads and roads closed at this hour; drive() is the time alone, which is what gets shown
+function drive(s){const e=s>>1,c=cls(e);let v=V[c];const sp=G.sp[e];if(sp)v=Math.min(v,sp/3.6*.82);if(link(e)&&c>1)v=Math.min(v,7.5);
+ let t=G.el[e]/v*FEEL[c];if(s&1?G.sb[e]:G.sf[e])t+=4;if(G.md[e])t+=5*G.md[e].length;return t}
+function edgeCost(s){const e=s>>1,w=G.tb[e],t=drive(s)+(toll(e)?900:0);return w>=0&&ACT[w]?t*6+400:t}
 function turnCost(a,b){
  const n=eNode(a);if((a>>1)===(b>>1))return G.adj[n].length<2?45:Infinity;
  const bs=G.ban.get(a);if(bs)for(const [x,w] of bs)if(x===b&&(!w||ACT[w-1]))return Infinity;
@@ -159,10 +162,11 @@ function search(q){
    if(E){const c=c0+E.c+edgeCost(b)*E.at/G.el[b>>1];if(c<best){best=c;last=s;ends.hit=b}}
    put(b,c0+edgeCost(b),s)}}
  if(last===-1)throw new Error('no way through');
- let path=[];if(last===-2){const [z,E]=startAt.one;return{path:[z.s],from:z.at,to:E.at,time:best,ramp}}
+ let path=[];if(last===-2){const [z,E]=startAt.one;return{path:[z.s],from:z.at,to:E.at,time:best-(edgeCost(z.s)-drive(z.s))*(E.at-z.at)/G.el[z.s>>1],ramp}}
  for(let s=last;s>=0;s=pv[s])path.push(s);path.reverse();const from=startAt.get(path[0])||0;let to;
  if(ramp!=null){path.push(ramp);to=Math.min(G.el[ramp>>1],60)}else{path.push(ends.hit);to=ends.get(ends.hit).at}
- return{path,from,to,time:best,ramp}}
+ let extra=0;path.forEach((s,i)=>{if(i===0&&off!=null||i===path.length-1&&ramp!=null)return;const L=G.el[s>>1],a=i?0:from,b=i===path.length-1?to:L;extra+=(edgeCost(s)-drive(s))*Math.max(0,b-a)/L});
+ return{path,from,to,time:Math.max(1,best-extra),ramp}}
 
 /* ---------- the drive written out: line, turns, stop signs, lights, limits ---------- */
 function build(r){

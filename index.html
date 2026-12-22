@@ -93,6 +93,7 @@ h2:first-child{margin-top:0}
 .card[aria-pressed=true] svg path{stroke:var(--acc);stroke-width:3}
 .sub{font-size:12.5px;color:var(--mute);margin:12px 0 6px}
 /* direction */
+#lapBox h2:first-child,#howBox h2:first-child{margin-top:20px}.row2[hidden],.row2 [hidden]{display:none}.how{margin-bottom:0}.how small{display:block;font-size:12px;font-weight:500;line-height:1.3}
 .dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dir{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;cursor:pointer;min-height:58px}
 .dir svg{width:30px;height:30px;flex:none;color:var(--mute)}
@@ -268,7 +269,7 @@ body.navon #map{cursor:default}
 <body>
 <header><div class="in">
  <div class="sign"><div class="shields"><b>C1</b><b>C2</b><b>B</b></div><h1 data-t="h1">首都高一圈</h1></div>
- <p data-t="lede">从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地。ETC 按入口到出口的最短距离收费，所以通常只要最低价。</p>
+ <p data-t="lede">从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地；也可以选一个聚会地点当终点。ETC 按入口到出口的最短距离收费，所以通常只要最低价。</p>
  <div class="hr"><button class="thm" id="thm"></button><div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true" aria-label="中文">中<i>文</i></button><button data-l="ja" aria-pressed="false" aria-label="日本語">日<i>本語</i></button><button data-l="en" aria-pressed="false">EN</button></div></div>
 </div></header>
 <main class="app">
@@ -277,6 +278,11 @@ body.navon #map{cursor:default}
   <div class="me off" id="me"><span class="dot" aria-hidden="true"></span><div><strong id="placeName"></strong><small id="placeLL"></small></div><button class="loc" id="locBtn" aria-busy="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg><span></span></button></div>
   <div class="msg" id="locMsg" role="status"></div>
 
+  <h2 data-t="hGoal">去哪里（聚会地点）</h2>
+  <div class="dirs" id="goals" role="radiogroup"></div>
+  <div id="howBox" hidden><h2 data-t="hHow">怎么去</h2><div class="tabs how" id="hows" role="radiogroup"></div></div>
+
+  <div id="lapBox">
   <h2 data-t="hRoute">路线</h2>
   <div class="tabs" id="tabs" role="tablist"><button role="tab" data-g="ring" data-t="tabRing">环线</button><button role="tab" data-g="course" data-t="tabCourse">JDM 经典</button><button role="tab" data-g="sp" data-t="tabSp">自选地点</button></div>
   <div class="cards" id="ringCards"></div>
@@ -289,9 +295,10 @@ body.navon #map{cursor:default}
    <button class="dir" data-v="cw" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 16a9 9 0 1 1-3-6.7"/><path d="M23 3.5v6.5h-6.5"/></svg><div><span>外回り</span><small>顺时针</small></div></button>
   </div>
   <label class="opt" id="paRow" hidden><input type="checkbox" id="usePa"><span id="paTxt">途中进 PA 停一下</span></label>
-  <div class="row2">
+  </div>
+  <div class="row2" id="row2">
    <label><span data-t="veh">车型（算过路费）</span><select id="veh"><option value="n">普通车</option><option value="k">轻自动车・二轮</option></select></label>
-   <label><span data-t="xmode">出口选法</span><select id="xmode"><option value="best">综合（费用＋回程）</option><option value="first">绕完后第一个出口</option></select></label>
+   <label id="xmLab"><span data-t="xmode">出口选法</span><select id="xmode"><option value="best">综合（费用＋回程）</option><option value="first">绕完后第一个出口</option></select></label>
   </div>
 
   <div class="res" id="res" aria-live="polite"><p class="note" data-t="loading">正在加载首都高路网…</p></div>
@@ -357,9 +364,26 @@ let LI=0;
 const T={
  title:['首都高环线一圈规划','首都高ぐるっと一周プランナー','Shuto loop planner'],
  h1:['首都高一圈','首都高ぐるっと一周','Shuto loop planner'],
- lede:['从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地。ETC 按入口到出口的最短距离收费，所以通常只要最低价。','現在地から出発：最寄りの入口から一周して次の出口で降り、元の場所へ戻ります。ETC料金は入口から出口までの最短距離で決まるので、たいてい最低料金で済みます。','From where you are now: get on at the nearest entrance, drive one full lap, get off at the next exit and head back. ETC tolls are charged by the shortest distance from entrance to exit, so a lap usually costs the minimum.'],
+ lede:['从你现在的位置出发：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地；也可以选一个聚会地点当终点。ETC 按入口到出口的最短距离收费，所以通常只要最低价。','現在地から出発：最寄りの入口から一周して次の出口で降り、元の場所へ戻ります。集合場所を行き先にもできます。ETC料金は入口から出口までの最短距離で決まるので、たいてい最低料金で済みます。','From where you are now: get on at the nearest entrance, drive one full lap, get off at the next exit and head back, or finish at a meet-up place. ETC tolls are charged by the shortest distance from entrance to exit, so a lap usually costs the minimum.'],
  ctl:['规划设置','ルート設定','Planner settings'],
- hPlace:['从我的位置出发，跑完回到这里','現在地から出発し、ここへ戻る','From where you are, and back again'],
+ hPlace:['从我的位置出发','現在地から出発','From where you are'],
+ hGoal:['去哪里（聚会地点）','行き先（集合場所）','Where to (meet-up places)'],hHow:['怎么去','行き方','How to get there'],
+ goal0:['回到出发点','出発地点へ戻る','Back to the start'],goal0s:['跑一圈再回来','一周して戻る','one lap and back'],
+ howRoad:['一般道路','一般道','Streets'],howVia:['走首都高','首都高','Shuto'],howLap:['先跑一圈','一周してから','Lap first'],
+ howRoadS:['不收费','無料','no toll'],howViaS:['收过路费','有料','toll'],howLapS:['跑完再过去','走ってから向かう','then go there'],howT:['约 {m} 分','約{m}分','~{m} min'],
+ bThru:['首都高','首都高','Shuto'],lgThru:['首都高','首都高','Shuto'],lgBackG:['去终点','目的地へ','To the place'],
+ sVia:['走首都高，经 {r}，到 <b>{x}</b> 下','首都高：{r}を経由し<b>{x}</b>で降りる','Shuto via {r}, off at <b>{x}</b>'],
+ sRoad:['走一般道路去 <b>{h}</b>','一般道で<b>{h}</b>へ','Take surface streets to <b>{h}</b>'],
+ distR:['一般道路 km','一般道 km','km on streets'],distV:['首都高上行驶 km','首都高の走行距離 km','km on the Shuto'],
+ viaNone:['从这里去不适合走首都高，选「一般道路」吧。','ここからは首都高を使うルートがありません。「一般道」を選んでください。','No sensible Shuto route from here. Choose Streets.'],
+ altInV:['离你 {a} km · 首都高 {b} km','直線 {a} km・首都高 {b} km','{a} km away · {b} km on the Shuto'],altOutV:['¥{y} · 首都高 {a} km · 离终点 {b} km','¥{y}・首都高 {a} km・目的地まで {b} km','¥{y} · {a} km on the Shuto · {b} km from the place'],
+ altOutLG:['¥{y} · 绕完再开 {a} km · 离终点 {b} km','¥{y}・一周後 {a} km・目的地まで {b} km','¥{y} · {a} km after the lap · {b} km from the place'],
+ home4G:['往终点方向，','目的地の方向へ。','Head for the place'],s5G:['走一般道路去<b>{h}</b>','一般道で<b>{h}</b>へ','Take surface streets to <b>{h}</b>'],
+ gmGo:['用谷歌地图去{h}','Googleマップで{h}へ','Google Maps to {h}'],nav2G:['② 去{h}（不走收费路）','② {h}へ（有料道路を使わない）','② On to {h} (no toll roads)'],gmHomeG:['用谷歌地图去（不走收费路）','Googleマップで行く（有料道路なし）','Google Maps there (no tolls)'],
+ homeTG:['开往{h}','{h}へ','Head for {h}'],arrivedG:['已到{h}','{h}に到着','You’ve reached {h}'],sayArriveG:['已到{h}，导航结束。','{h}に到着しました。ナビを終了します。','You have arrived at {h}.'],ph2G:['开往{h}','{h}へ','To {h}'],
+ sayOffG:['已经下高速了，接下来开往{h}，直线{d}。','首都高を降りました。{h}まで直線で{d}です。','You’re off the Shuto. {h} is {d} away in a straight line.'],sayOffRG:['已经下高速了，接下来开往{h}，约{d}。','首都高を降りました。{h}まで約{d}です。','You’re off the Shuto. {h} is about {d} away.'],
+ sayLeft2G:['已经离开首都高，改走一般道路去{h}。','首都高を出たので、一般道で{h}へ案内します。','You’ve left the Shuto; guiding you to {h} by street.'],sayStreetG:['看起来还在一般道路上，继续走一般道路去{h}。','まだ一般道のようです。一般道で{h}へ案内します。','You seem to be on the street still. Carrying on to {h} by street.'],
+ sayGoTo:['开始导航，前往{h}。','ナビを開始します。{h}へ向かいます。','Starting navigation to {h}.'],goSub:['一般道路：箭头指向终点，距离是直线距离','一般道：矢印は目的地の方向、距離は直線距離','Surface streets: the arrow points to the place; distance is straight-line'],
  noLoc:['还没有你的位置','現在地が未取得です','No location yet'],retry:['重新定位','もう一度取得','Try again'],
  locWait:['拿到你的位置后，这里会显示路线。','現在地が分かると、ここにルートが表示されます。','Your route appears here once your location is known.'],
  ago0:['刚刚更新','たった今','just now'],ago:['{m} 分钟前更新','{m}分前に更新','{m} min ago'],old:['上次的位置','前回の位置','last known position'],
@@ -592,6 +616,17 @@ const SPOTS={
  C1LAP:{n:['C1 绕一圈','C1を一周','A lap of C1'],s:['都心环状线 14 km','都心環状線 14 km','Inner Circular, 14 km'],lap:'C1',cov:['TOWER']},
 };
 const spotN=id=>SPOTS[id].n[LI];
+// Meet-up places: the drive ends there instead of where it began. S.how: 'road' straight there on the streets, 'via' by the
+// Shuto (nearest useful entrance to the best exit), 'lap' the chosen lap or places first.
+const MEETS={
+ AKB:{n:['秋叶原','秋葉原','Akihabara'],s:['外神田一丁目','外神田一丁目','Soto-Kanda 1'],p:[35.699696,139.770166]},
+ SNN:{n:['东云','東雲','Shinonome'],s:['东云二丁目','東雲二丁目','Shinonome 2'],p:[35.642676,139.804059]},
+ ODB:{n:['台场','お台場','Odaiba'],s:['台场一丁目','台場一丁目','Daiba 1'],p:[35.630945,139.778176]},
+ WKS:{n:['若洲公园','若洲公園','Wakasu Park'],s:['若洲三丁目','若洲三丁目','Wakasu 3'],p:[35.619056,139.834486]},
+ TWR:{n:['东京塔','東京タワー','Tokyo Tower'],s:['芝公园四丁目','芝公園四丁目','Shibakoen 4'],p:[35.657910,139.745493]},
+};
+const meetN=id=>MEETS[id].n[LI],goalP=()=>MEETS[S.goal]?MEETS[S.goal].p:null,MODE=()=>goalP()?S.how:'lap',meP=()=>[S.place.lat,S.place.lon];
+const endN=()=>goalP()?meetN(S.goal):t('startPt'),tG=(k,v)=>t(goalP()&&T[k+'G']?k+'G':k,v);      // tG: the wording for a drive that ends at a meet-up place
 const PAOF={'大黒PA':'DAIKOKU','辰巳第一PA':'TATSUMI','芝浦PA':'SHIBAURA'},isPa=n=>!SPOTS[n]||!!SPOTS[n].pa;
 const PANAME={'辰巳第一PA':['辰巳第一PA','辰巳第一PA','Tatsumi No.1 PA'],'芝浦PA':['芝浦PA','芝浦PA','Shibaura PA'],'大黒PA':['大黑PA','大黒PA','Daikoku PA']};
 const PAQ={'辰巳第一PA':'辰巳第一パーキングエリア','芝浦PA':'芝浦パーキングエリア','大黒PA':'大黒パーキングエリア'};
@@ -611,7 +646,7 @@ const dirLabel=(loop,dir)=>{const r=t(dir==='ccw'?'dirCcw':'dirCw'),c=t(dir);
  return LI===0?r+'（'+c+'）':LI===1?r+'・'+c:r.toLowerCase()+' ('+c.toLowerCase()+')'};
 
 let D,N,E,OUT,LOOPS,ST;
-const S={place:null,loop:'C1',spots:['RAIN','DAIKOKU'],dir:'ccw',veh:'n',xmode:'best',pa:true,ent:null,ext:null,lang:null,voice:true};
+const S={place:null,goal:'',how:'road',loop:'C1',spots:['RAIN','DAIKOKU'],dir:'ccw',veh:'n',xmode:'best',pa:true,ent:null,ext:null,lang:null,voice:true};
 let cur=null,view=null,locBusy=false;
 let NV=null;                                          // navigation state while guiding (see "in-page navigation")
 
@@ -688,7 +723,7 @@ const brgAt=(e,s)=>{const a=along(e,Math.max(0,s-20)),b=along(e,s+20);return brg
 let PO={};
 const planWith=o=>{PO=o;try{return plan()}finally{PO={}}};
 function planSpots(){
- const H=PO.home||[S.place.lat,S.place.lon],O=PO.org||H;let ids=S.spots.filter(i=>SPOTS[i]);
+ const H=PO.home||goalP()||meP(),O=PO.org||meP();let ids=S.spots.filter(i=>SPOTS[i]);
  for(const i of [...ids])for(const c of SPOTS[i].cov||[])ids=ids.filter(x=>x!==c);
  if(!ids.length||ids.some(i=>!SPC[i].length))return null;
  const C=[],own=[];ids.forEach((id,k)=>SPC[id].forEach(c=>{C.push({...c,id});own.push(k)}));
@@ -707,10 +742,10 @@ function planSpots(){
    for(let k=0;k<m;k++){if(M>>own[k]&1)continue;const M2=M|1<<own[k],v=d+W[j][k]+C[k].len;if(v<best[M2*m+k]){best[M2*m+k]=v;prev[M2*m+k]=j}}}
   let top=null;
   for(let j=0;j<m;j++){const d=best[full*m+j];if(d===Infinity)continue;const r=dj(C[j].b),xs=[];
-   for(const o of outX){const a=r.dist[o.x.v];if(!isFinite(a))continue;const td=Math.min(rt.dist[o.x.v],d+a),y=toll(td,S.veh),tt=a/EXP+DETOUR*o.ds/SURF;
-    xs.push({...o,after:a,src:0,td,y,score:S.xmode==='first'?a:y+tt/60*YEN_PER_MIN})}
+   for(const o of outX){const a=r.dist[o.x.v];if(!isFinite(a))continue;const td=Math.min(rt.dist[o.x.v],d+a),y=toll(td,S.veh),tt=a/EXP+offT(o);
+    xs.push({...o,after:a,src:0,td,y,score:S.xmode==='first'?a:y+tt/60*yenT()})}
    if(!xs.length)continue;xs.sort((p,q)=>p.score-q.score);
-   const sc=(d/EXP+DETOUR*c.ds/SURF)/60*YEN_PER_MIN+xs[0].score;if(!top||sc<top.sc)top={sc,j,d,xs}}
+   const sc=(d/EXP+DETOUR*c.ds/SURF)/60*yenT()+xs[0].score;if(!top||sc<top.sc)top={sc,j,d,xs}}
   if(!top)continue;
   const seq=[];let M=full,j=top.j;while(j>=0){seq.unshift(j);const p=prev[M*m+j];M^=1<<own[j];j=p}
   plans.push({c,...top,seq});
@@ -729,7 +764,7 @@ function planSpots(){
  const len=loopE.reduce((a,e)=>a+E[e].len,0);
  const where=st=>{const p=SPOTS[st.id];return p.hub||(p.pts?p.pts[0].slice(1):null)||(()=>{const e=E[st.at];return e.pts[e.pts.length>>1]})()};
  const pas=stops.filter(st=>!SPOTS[st.id].lap).map(st=>[st.id,...where(st),0,st.at]);
- return{sp:true,lk:'SP',L:{len,pa:[]},H,en,elist,ex,xs,loopE,pas,stops,cut:0,cutOpt:false,
+ return{sp:true,lk:'SP',L:{len,pa:[]},H,O,en,elist,ex,xs,loopE,pas,stops,cut:0,cutOpt:false,
   wps:stops.map(st=>({p:where(st),g:SPOTS[st.id].g?PAQ[SPOTS[st.id].g]:null,k:SPOTS[st.id].pa?'pa':'spot',n:st.id}))};
 }
 
@@ -746,9 +781,38 @@ function paDetour(Es,id,lim){
 }
 
 /* ---------- planning ---------- */
+// straight to the meet-up place on the streets: one leg, worked out by the street router (surfPlan / legD)
+const planRoad=()=>({road:true,lk:'ROAD',L:{len:0,pa:[]},H:PO.home||goalP(),O:PO.org||meP(),en:null,ex:null,elist:[],xs:[],loopE:[],pas:[],stops:[],wps:[],cut:0,cutOpt:false});
+// Seconds on the streets from an exit to where the drive ends. For the exits round a meet-up place the street router works it out
+// once (exitLoad): with the bay in between, the nearest exit as the crow flies is often not the nearest by road. Else a guess.
+const XT={},XP={};
+const offT=o=>{const q=S.goal&&XT[S.goal]&&XT[S.goal][o.i];return q||DETOUR*o.ds/SURF};
+function exitLoad(){
+ const g=S.goal;if(!MEETS[g]||!D)return Promise.resolve();
+ return XP[g]||(XP[g]=(async()=>{
+  const o={},H=MEETS[g].p,q=D.exits.map((x,i)=>({i,x,ds:dist(x.p,H)})).sort((a,b)=>a.ds-b.ds).slice(0,16);
+  await Promise.all(q.map(async({i,x})=>{const e=E.findIndex(e=>e.t===x.v),R=e<0?null:buildRoute([e],[2]);if(R)try{o[i]=(await ownLeg(2,null,R,H)).time}catch(e){}}));
+  if(!Object.keys(o).length){delete XP[g];return}XT[g]=o;
+  if(S.goal!==g||NV||!cur||cur.road)return;const c=plan();if(c&&(c.en.i!==cur.en.i||c.ex.i!==cur.ex.i))render()})())}
+// by the Shuto: entrance and exit that get there soonest; here a minute is worth more than on a lap for its own sake
+const YEN_MEET=50,yenT=()=>goalP()?YEN_MEET:YEN_PER_MIN;
+function planVia(){
+ const H=PO.home||goalP(),O=PO.org||meP(),bad=(l,x)=>D.closed[l].some(([a])=>a===x)||/^大黒(入口|出口)$/.test(x);
+ const outX=D.exits.map((x,i)=>({i,x,ds:dist(x.p,H)})).filter(o=>!bad('exit',o.x.n)).sort((a,b)=>a.ds-b.ds).slice(0,30),best=new Map();
+ for(const c of PO.force?[{...PO.force}]:D.entries.map((e,i)=>({i,e,ds:dist(O,e.p)})).filter(c=>!bad('entry',c.e.n)).sort((a,b)=>a.ds-b.ds).slice(0,16)){
+  const r=dj(c.e.v),rt=c.e.tv!=null?dj(c.e.tv):r,xs=[];
+  for(const o of outX){const a=r.dist[o.x.v];if(!(a>0)||!isFinite(a))continue;
+   const td=Math.min(rt.dist[o.x.v],a),y=toll(td,S.veh),tt=DETOUR*c.ds/SURF+a/EXP+offT(o);xs.push({...o,after:0,drive:a,src:0,td,y,tt,score:y+tt/60*YEN_MEET})}
+  if(!xs.length)continue;xs.sort((a,b)=>a.score-b.score);const p={c,xs,sc:xs[0].score},q=best.get(c.e.n);if(!q||p.sc<q.sc)best.set(c.e.n,p)}
+ const plans=[...best.values()].sort((a,b)=>a.sc-b.sc);if(!plans.length)return null;
+ const P=plans.find(p=>p.c.i===S.ent)||plans[0],seen=new Set(),xs=P.xs.filter(o=>!seen.has(o.x.n)&&seen.add(o.x.n)).slice(0,5),ex=xs.find(o=>o.i===S.ext)||xs[0];ex.E=[];
+ const en={...P.c,ap:0,apE:[],J:P.c.e.v,t2:ex.drive/EXP+offT(ex)};
+ return{via:true,lk:'VIA',L:{len:ex.drive,pa:[]},H,O,en,elist:plans.slice(0,5).map(p=>p===P?Object.assign(en,{far:ex.drive}):{...p.c,far:p.xs[0].drive}),ex,xs,loopE:back(dj(en.e.v).pe,en.e.v,ex.x.v),pas:[],stops:[],cut:0,cutOpt:false,wps:[]};
+}
 function plan(){
+ const md=PO.mode||MODE();if(md==='road')return planRoad();if(md==='via')return planVia();
  if(S.loop==='SP')return planSpots();
- const lk=S.loop+'_'+S.dir,L=LOOPS[lk],H=PO.home||[S.place.lat,S.place.lon],O=PO.org||H;
+ const lk=S.loop+'_'+S.dir,L=LOOPS[lk],H=PO.home||goalP()||meP(),O=PO.org||meP();
  const cands=PO.force?[{...PO.force}]:D.entries.map((e,i)=>({i,e,ds:dist(O,e.p)})).filter(c=>!closedEnt(c.e.n,lk)).sort((a,b)=>a.ds-b.ds);
  const ents=[];
  const apmax=PO.force?90000:APMAX[S.loop]||45000;
@@ -764,7 +828,7 @@ function plan(){
  const elist=[...byName.values()].slice(0,5);
  const en=elist.find(c=>c.i===S.ent)||elist[0];
  // after the ring you may ride back toward home before getting off (long approaches to the Yokohama courses)
- const r2=dijkstra(en.J,null,XMAX[S.loop]||en.ap+14000),rT=dijkstra(en.e.tv??en.e.v,null,120000);
+ const xmx=goalP()?Math.max(XMAX[S.loop]||0,en.ap+30000):XMAX[S.loop]||en.ap+14000,r2=dijkstra(en.J,null,xmx),rT=dijkstra(en.e.tv??en.e.v,null,120000);
  // JDM courses: the ring counts as done at any fork in its last 2.5 km and before an optional connector
  // (K6 川崎線 only closes the 湾岸・横羽 ring), so you may peel off there toward home instead of
  // riding on past the join. C1/C2 keep "next exit after the join".
@@ -777,13 +841,13 @@ function plan(){
  }
  let r3=null;
  if(seeds.length){let acc=0;const ss=[];for(let i=loopE.length-1;i>=loopE.length-seeds.length;i--){acc+=E[loopE[i]].len;ss.push([E[loopE[i]].f,suf-acc])}
-  r3=dijkstra(ss,null,(XMAX[S.loop]||en.ap+14000)+suf)}
+  r3=dijkstra(ss,null,xmx+suf)}
  let xs=[];
  D.exits.forEach((x,i)=>{if(closedExt(x.n,lk))return;let a=r2.dist[x.v],src=0;
   if(r3&&r3.dist[x.v]-suf<(isFinite(a)?a:1e12)){a=r3.dist[x.v]-suf;src=1}
   if(!isFinite(a))return;
-  const ds=dist(x.p,H),td=Math.min(rT.dist[x.v],en.ap+a+(src?L.len:0)),y=toll(td,S.veh),tt=a/EXP+DETOUR*ds/SURF;
-  xs.push({i,x,after:a,src,ds,td,y,score:S.xmode==='first'?a:y+tt/60*YEN_PER_MIN})});
+  const ds=dist(x.p,H),td=Math.min(rT.dist[x.v],en.ap+a+(src?L.len:0)),y=toll(td,S.veh),tt=a/EXP+offT({i,ds});
+  xs.push({i,x,after:a,src,ds,td,y,score:S.xmode==='first'?a:y+tt/60*yenT()})});
  xs.sort((a,b)=>a.score-b.score);
  const seen=new Set();xs=xs.filter(o=>!seen.has(o.x.n)&&seen.add(o.x.n)).slice(0,5);
  if(!xs.length)return null;
@@ -797,7 +861,7 @@ function plan(){
  for(const o of xs)o.drive=o.after+(o.src?suf:0);
  const pas=(S.pa?L.pa:[]).filter(p=>((p[3]-L.s.get(en.J))%L.len+L.len)%L.len<L.len-cut);
  let lapE=loopE,add=0;const pasE=pas.map(p=>{const d=paDetour(lapE,PAOF[p[0]],L.len+add-cut);if(!d)return p;lapE=d.E;add+=d.x;return[p[0],p[1],p[2],p[3],d.at]});
- return{lk,L:{...L,len:L.len+add},H,en,elist,ex,xs,loopE:lapE,pas:pasE,cut,cutOpt,wps:waypoints(lk,L,en,pas,cut)};
+ return{lk,L:{...L,len:L.len+add},H,O,en,elist,ex,xs,loopE:lapE,pas:pasE,cut,cutOpt,wps:waypoints(lk,L,en,pas,cut)};
 }
 // Google Maps stops at every waypoint until the driver taps Continue, so link ① carries only NSTOP of them
 // (a PA counts as one), and the same NSTOP per course whatever the start: their legs are checked once in Google.
@@ -867,31 +931,32 @@ function render(){
   if(helpKey==='locFrame')locHelp(helpKey);drawRoute();return}
  cur=plan();
  if(S.loop==='SP')syncSpots();
- if(!cur){res.innerHTML=`<div class="warn">${esc(t(S.loop!=='SP'?'notFound':S.spots.length?'spFar':'spNone'))}</div>`;$('dock').hidden=true;drawRoute();return}
- const {L,H,en,ex,elist,xs,wps,pas,cut,cutOpt}=cur;
- const lp=L.len-cut,total=en.ap+L.len+ex.after,course=COURSE(S.loop);
+ if(cur&&cur.road){renderRoad(open);return}
+ if(!cur){res.innerHTML=`<div class="warn">${esc(t(MODE()==='via'?'viaNone':S.loop!=='SP'?'notFound':S.spots.length?'spFar':'spNone'))}</div>`;$('dock').hidden=true;drawRoute();howTimes();return}
+ const {L,H,O,en,ex,elist,xs,wps,pas,cut,cutOpt,loopE}=cur;
+ const lp=L.len-cut,total=en.ap+L.len+ex.after,via=cur.via,course=!via&&COURSE(S.loop);
  const minutes=Math.round((DETOUR*en.ds/SURF+total/EXP+DETOUR*ex.ds/SURF)/60);
  const apN=names(en.apE),exN=names(ex.E),sep=LI===2?' → ':' → ';
- const home=t('startPt'),inN=rampName(en.e.n),outN=rampName(ex.x.n);
+ const home=endN(),inN=rampName(en.e.n),outN=rampName(ex.x.n);
  // ① never names an origin: given one away from the phone, Google Maps opens a route preview instead of navigating
  const pts=wps.map(w=>w.g||w.p),X=exitDest(ex.x);
- const link=gurl(null,X,pts,true),prev=gurl(H,X,pts,false),bk=backUrl(X,H),ok=navOK();
+ const link=gurl(null,X,pts,true),prev=gurl(O,X,pts,false),bk=backUrl(X,H),ok=navOK();
  cur.bk=bk;cur.home=home;
  const nLoop=wps.filter(w=>w.k==='loop').length,nPa=wps.filter(w=>w.k==='pa').length;
  const parts=[t('wpLoop',{n:nLoop})];if(nPa)parts.push(t('wpPa',{n:nPa}));
  const s3=(cut?(cutOpt?t('s3opt',{k:km(cut)}):t('s3cut',{k:km(cut)})):t(course?'s3course':'s3ring'))+(pas.length?t('paStop',{p:esc(pas.map(p=>paName(p[0])).join(t('sep')))}):'');
- const s4=t('s4',{c:cut?t('home4'):t('cont'),v:exN.length?t('via4',{r:esc(exN.join(sep))}):'',k:km(Math.max(0,ex.after+cut)),x:esc(outN)});
- const lapTxt=cur.sp?cur.stops.map(st=>spotN(st.id)).join(LI===2?' → ':' → '):course?loopName(S.loop):S.loop+' '+dirName(S.loop,S.dir);
- const via=es=>{const n=names(es);return n.length?esc(n.slice(0,4).join(sep)+(n.length>4?'…':'')):''};
+ const s4=t('s4',{c:cut?tG('home4'):t('cont'),v:exN.length?t('via4',{r:esc(exN.join(sep))}):'',k:km(Math.max(0,ex.after+cut)),x:esc(outN)});
+ const lapTxt=via?names(loopE).slice(0,3).join(sep):cur.sp?cur.stops.map(st=>spotN(st.id)).join(LI===2?' → ':' → '):course?loopName(S.loop):S.loop+' '+dirName(S.loop,S.dir);
+ const thru=es=>{const n=names(es);return n.length?esc(n.slice(0,4).join(sep)+(n.length>4?'…':'')):''};
  const paT=st=>SPOTS[st.id].pa?esc(t('spPa')):'';
- const mids=cur.sp?[`<li class="go1">${t('sp2',{v:via(en.apE)?t('via2',{r:via(en.apE)}):'',p:esc(spotN(cur.stops[0].id))})}${paT(cur.stops[0])} <small>${km(en.ap)} km</small></li>`,
-  ...cur.stops.slice(1).map(st=>`<li>${t('sp3',{v:via(st.via)?t('spVia',{r:via(st.via)}):'',p:esc(spotN(st.id))})}${paT(st)} <small>${km(st.len)} km</small></li>`)].join('')
+ const mids=via?`<li>${t('sVia',{r:thru(loopE),x:esc(outN)})} <small>${km(L.len)} km</small></li>`:cur.sp?[`<li class="go1">${t('sp2',{v:thru(en.apE)?t('via2',{r:thru(en.apE)}):'',p:esc(spotN(cur.stops[0].id))})}${paT(cur.stops[0])} <small>${km(en.ap)} km</small></li>`,
+  ...cur.stops.slice(1).map(st=>`<li>${t('sp3',{v:thru(st.via)?t('spVia',{r:thru(st.via)}):'',p:esc(spotN(st.id))})}${paT(st)} <small>${km(st.len)} km</small></li>`)].join('')
   :`<li class="go1">${t('s2',{v:apN.length?esc(t('via2',{r:apN.join(sep)})):'',l:esc(LONG[S.loop][LI]),d:esc(dirLabel(S.loop,S.dir))})} <small>${km(en.ap)} km</small></li><li>${s3} <small>${km(lp)} km</small></li>`;
  const det=(k,cu,body)=>`<details><summary>${esc(t(k))}${cu?`<em>${esc(cu)}</em>`:''}</summary>${body}</details>`;
  res.innerHTML=`
  <div class="board"><div class="in">
   <div><small style="--c:var(--go)">${esc(t('bIn'))}</small><b>${esc(inN)}</b></div><i aria-hidden="true">→</i>
-  <div class="mid"><small style="--c:var(--acc)">${esc(t(cur.sp?'bVia':'bLoop'))}</small><b>${esc(lapTxt)}</b></div><i aria-hidden="true">→</i>
+  <div class="mid"><small style="--c:var(--acc)">${esc(t(via?'bThru':cur.sp?'bVia':'bLoop'))}</small><b>${esc(lapTxt)}</b></div><i aria-hidden="true">→</i>
   <div><small style="--c:var(--back)">${esc(t('bOut'))}</small><b>${esc(outN)}</b></div>
  </div></div>
  <div class="stats">
@@ -902,18 +967,18 @@ function render(){
  ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('navOpen'))}</a>`:''}
  <div class="btns"><button id="simBtn">${esc(t('sim'))}</button></div>
  <ol class="steps">
-  <li class="go1">${t('s1',{h:esc(home),i:esc(inN)})} <small id="sA">${esc(t('line',{k:km(en.ds)}))}</small></li>
+  <li class="go1">${t('s1',{h:esc(t('startPt')),i:esc(inN)})} <small id="sA">${esc(t('line',{k:km(en.ds)}))}</small></li>
   ${mids}
-  <li class="bk1">${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>
-  <li class="bk1">${esc(t('s5',{h:home}))} <small id="sC">${esc(t('line',{k:km(ex.ds)}))}</small></li>
+  ${via?'':`<li class="bk1">${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>`}
+  <li class="bk1">${tG('s5',{h:esc(home)})} <small id="sC">${esc(t('line',{k:km(ex.ds)}))}</small></li>
  </ol>
  <div class="onway" id="onway" hidden></div>
  ${course&&(cur.sp?cur.stops.some(st=>SPOTS[st.id].pa):true)?`<p class="warn">${esc(t('paWarn'))}</p>`:''}
  <div class="dets">
- ${det('altIn',inN,`<ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t('altInL',{a:km(c.ds),b:km(c.ap)}))}</span></li>`).join('')}</ul>`)}
- ${det('altOut',outN,`<ul class="alt">${xs.map(q=>`<li data-ext="${q.i}" aria-current="${q===ex}"><span>${esc(rampName(q.x.n))}</span><span>${esc(t('altOutL',{y:q.y.toLocaleString(),a:km(q.drive),b:km(q.ds)}))}</span></li>`).join('')}</ul>`)}
- ${det('gmSec','',`<a class="go two" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('nav1',{x:outN}))}</a>
- <a class="go three" href="${esc(bk)}" target="_blank" rel="noopener">${esc(t('nav2',{h:home}))}</a>
+ ${det('altIn',inN,`<ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t(via?'altInV':'altInL',{a:km(c.ds),b:km(via?c.far:c.ap)}))}</span></li>`).join('')}</ul>`)}
+ ${det('altOut',outN,`<ul class="alt">${xs.map(q=>`<li data-ext="${q.i}" aria-current="${q===ex}"><span>${esc(rampName(q.x.n))}</span><span>${esc(t(via?'altOutV':goalP()?'altOutLG':'altOutL',{y:q.y.toLocaleString(),a:km(q.drive),b:km(q.ds)}))}</span></li>`).join('')}</ul>`)}
+ ${via?det('gmSec','',`<a class="go two" href="${esc(gurl(null,H,[],true))}" target="_blank" rel="noopener">${esc(t('gmGo',{h:home}))}</a>`):det('gmSec','',`<a class="go two" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('nav1',{x:outN}))}</a>
+ <a class="go three" href="${esc(bk)}" target="_blank" rel="noopener">${esc(tG('nav2',{h:home}))}</a>
  <div class="btns"><a href="${esc(prev)}" target="_blank" rel="noopener">${esc(t('preview'))}</a><button id="copyBtn">${esc(t('copy'))}</button></div>
  <p class="note">${esc(cur.sp?t('spGm',{n:wps.length}):t('wpNote',{n:wps.length,p:parts.join(t('sep'))}))}</p>`)}
  ${ok||!NAV_URL?det('navMore','',`<p class="note">${esc(t(ok?'navNote':'navNo'))}</p>`):''}
@@ -926,24 +991,65 @@ function render(){
  {const d=res.querySelectorAll('details');if(d.length===open.length)d.forEach((x,i)=>x.open=open[i])}
  res.querySelectorAll('[data-ent]').forEach(li=>li.onclick=()=>{S.ent=+li.dataset.ent;S.ext=null;save();render();fit()});
  res.querySelectorAll('[data-ext]').forEach(li=>li.onclick=()=>{S.ext=+li.dataset.ext;save();render()});
- $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast(t('copied'))}catch(e){toast(t('copyFail'))}};
+ if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast(t('copied'))}catch(e){toast(t('copyFail'))}};
  const dk=$('dock');dk.hidden=false;
  dk.innerHTML=`<div><b>¥${ex.y.toLocaleString()}</b><small>${esc(inN)} → ${esc(outN)}</small></div>`+
   (ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('dockGo'))}</a>`:`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
  for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=goNav;
  $('simBtn').onclick=()=>navStart(true);
- drawRoute();surfPlan(cur);
+ drawRoute();surfPlan(cur);howTimes();
+}
+// the panel for a drive on the streets only
+function renderRoad(open){
+ const res=$('res'),c=cur,ok=navOK(),h=c.home=endN(),ds=dist(c.O,c.H);c.bk=backUrl(c.O,c.H);
+ const det=(k,body)=>`<details><summary>${esc(t(k))}</summary>${body}</details>`,open1=`href="${esc(navLink())}" target="_blank" rel="noopener"`;
+ res.innerHTML=`
+ <div class="stats">
+  <div class="stat fee"><b>¥0</b><span>${esc(t('fee'))}</span></div>
+  <div class="stat"><b id="kmR">${km(ds*DETOUR)}</b><span>${esc(t('distR'))}</span></div>
+  <div class="stat"><b id="minT">${Math.max(1,Math.round(DETOUR*ds/SURF/60))}</b><span>${esc(t('mins'))}</span></div>
+ </div>
+ ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" ${open1}>${esc(t('navOpen'))}</a>`:''}
+ <div class="btns"><button id="simBtn">${esc(t('sim'))}</button></div>
+ <ol class="steps"><li class="go1">${t('sRoad',{h:esc(h)})} <small id="sC">${esc(t('line',{k:km(ds)}))}</small></li></ol>
+ <div class="onway" id="onway" hidden></div>
+ <div class="dets">
+ ${det('gmSec',`<a class="go two" href="${esc(c.bk)}" target="_blank" rel="noopener">${esc(t('gmGo',{h}))}</a>`)}
+ ${ok||!NAV_URL?det('navMore',`<p class="note">${esc(t(ok?'navNote':'navNo'))}</p>`):''}
+ ${det('info',`<div class="note"><p>${esc(t('i3'))}</p><p>${esc(t('iRoad',{k:18,s:LI===2?'363,000':'36万'}))}</p><p>${esc(t('iCam'))}</p>
+  <p>${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a></p><p>${esc(t('i5'))}</p></div>`)}</div>`;
+ {const d=res.querySelectorAll('details');if(d.length===open.length)d.forEach((x,i)=>x.open=open[i])}
+ const dk=$('dock');dk.hidden=false;
+ dk.innerHTML=`<div><b>¥0</b><small>→ ${esc(h)}</small></div>`+(ok?`<button id="dockNav">${esc(t('dockGo'))}</button>`:NAV_URL?`<a ${open1}>${esc(t('dockGo'))}</a>`:`<a href="${esc(c.bk)}" target="_blank" rel="noopener">${esc(t('dockNav'))}</a>`);
+ for(const id of ['navBtn','dockNav'])if($(id))$(id).onclick=goNav;
+ $('simBtn').onclick=()=>navStart(true);
+ drawRoute();surfPlan(c);howTimes();
+}
+// both ways to a meet-up place side by side: minutes on the streets, minutes and toll by the Shuto. Worked out by the same
+// router as the route itself; done again only for another place or after a kilometre or so
+let HT={k:''};
+function howSet(k,s,y){if(!HT.k.startsWith(S.goal+','))return;HT[k]=Math.max(1,Math.round(s/60));if(y)HT.y=y;syncHow()}
+async function howTimes(){
+ if(NV||!goalP()||!S.place||!D)return;const O=meP(),H=goalP(),k=[S.goal,S.veh,O[0].toFixed(2),O[1].toFixed(2)].join();if(HT.k===k){syncHow();return}
+ HT={k};syncHow();const h=HT;await exitLoad();if(HT!==h||!S.place)return;const fix={lat:O[0],lon:O[1],hd:null},v=planWith({mode:'via'}),R=v&&routeOfPlan(v);
+ const leg=(kd,f,R)=>ownLeg(kd,f,R,H).catch(()=>null),[r,a,c]=await Promise.all([leg(2,fix,RZ(O)),R&&leg(0,fix,R),R&&leg(2,null,R)]);if(HT!==h)return;
+ if(r&&!h.road)h.road=Math.max(1,Math.round(r.time/60));if(a&&c&&!h.via){h.via=Math.max(1,Math.round((a.time+c.time)/60+R.len/EXP/60));h.y=v.ex.y}syncHow();
 }
 // after the plan is on screen: the street legs, their length and time, and what to expect on the way
 async function surfPlan(c){
- const R=routeOfPlan(c);if(!R)return;c.R=R;const fix={lat:c.H[0],lon:c.H[1],hd:null},put=(id,L)=>{const e=$(id);if(e&&L)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))})};
+ if(c.road){const L=await ownLeg(2,{lat:c.O[0],lon:c.O[1],hd:null},RZ(c.O),c.H).catch(()=>null);if(cur!==c||!L)return;await camsOn(L);if(cur!==c)return;c.sC=L;
+  const e=$('sC');if(e)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))});if($('minT')){$('minT').textContent=Math.max(1,Math.round(L.time/60));$('kmR').textContent=km(L.len)}howSet('road',L.time);onWay([L]);if(!NV)drawRoute();return}
+ const R=routeOfPlan(c);if(!R)return;c.R=R;const fix={lat:c.O[0],lon:c.O[1],hd:null},put=(id,L)=>{const e=$(id);if(e&&L)e.textContent=t('drive',{k:km(L.len),m:Math.max(1,Math.round(L.time/60))})};
  const [A,C]=await Promise.all([ownLeg(0,fix,R,c.H).catch(()=>null),ownLeg(2,null,R,c.H).catch(()=>null)]);if(cur!==c)return;
  await Promise.all([R,A,C].map(x=>x&&camsOn(x)));if(cur!==c)return;
  c.sA=A;c.sC=C;put('sA',A);put('sC',C);
- if(A&&C&&$('minT'))$('minT').textContent=Math.round((A.time+C.time)/60+R.len/EXP/60);
- const nc=R.cams.length+(A?A.cams.length:0)+(C?C.cams.length:0),ns=(A?A.stops.length:0)+(C?C.stops.length:0),e=$('onway');
- if(e){e.innerHTML=(nc?`<span>${ICAM}${esc(t('sCam',{n:nc}))}</span>`:'')+(ns?`<span>${ISTOP}${esc(t('sStop',{n:ns}))}</span>`:'');e.hidden=!e.innerHTML}
+ if(A&&C&&$('minT')){const s=A.time+C.time+R.len/EXP;$('minT').textContent=Math.round(s/60);if(c.via)howSet('via',s,c.ex.y)}
+ onWay([R,A,C]);
  if(!NV)drawRoute();
+}
+function onWay(X){
+ const n=k=>X.reduce((a,L)=>a+(L&&L[k]?L[k].length:0),0),nc=n('cams'),ns=n('stops'),e=$('onway');
+ if(e){e.innerHTML=(nc?`<span>${ICAM}${esc(t('sCam',{n:nc}))}</span>`:'')+(ns?`<span>${ISTOP}${esc(t('sStop',{n:ns}))}</span>`:'');e.hidden=!e.innerHTML}
 }
 function toast(s){const el=$('toast');el.textContent=s;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
 
@@ -1048,9 +1154,10 @@ function hop(a,b,kind,txt,at){
 function legend(){
  const el=$('legend');el.hidden=!cur;if(!cur)return;
  const it=(c,k)=>`<span><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M3 6H31" stroke="${COL[c]}" stroke-width="7" stroke-linecap="round"/><path d="M9 3l4 3-4 3M21 3l4 3-4 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(t(k))}</span>`;
- el.innerHTML=it('go','lgGo')+it('lap',cur.sp?'lgVia':'lgLap')+it('back','lgBack');
+ el.innerHTML=cur.road?it('go','howRoad'):it('go','lgGo')+it('lap',cur.via?'lgThru':cur.sp?'lgVia':'lgLap')+it('back',goalP()?'lgBackG':'lgBack');
 }
 function camMark(q){const g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('rect',{x:-10,y:-10,width:20,height:20,rx:5,fill:'#1a4fa3',stroke:'#fff','stroke-width':2},g);mk('path',{d:'M-6.5 -3.5H2.5V4.5H-6.5ZM2.5 -.8L6.5 -3.2V4.2L2.5 1.8Z',fill:'#fff'},g)}
+function goalMark(){const p=goalP();if(p)marker(p,meetN(S.goal),'home')}
 function homeMark(){
  const p=S.place;if(!p)return;
  if(p.acc){const q=PX(p.lat,p.lon);mk('circle',{id:'meAcc',cx:q[0],cy:q[1],r:Math.min(p.acc,3000),fill:'#1a73e8','fill-opacity':.12,stroke:'#1a73e8','stroke-opacity':.5,'vector-effect':'non-scaling-stroke'},gRoute)}
@@ -1064,17 +1171,18 @@ function drawRoute(){
  if(NV){drawNav();return}
  legReset();gMark.innerHTML='';lbK='';legend();
  if(!cur){
-  const L=S.place?null:LOOPS[S.loop+'_'+S.dir];if(L)leg(ptsOf(L.e),'lap',{w:7.5});
-  if(!S.place&&S.loop==='SP')S.spots.forEach(id=>{const p=SPOTS[id],q=p.hub||p.pts&&p.pts[0].slice(1);if(q)marker(q,spotN(id),'spot').querySelector('.no').textContent='✓'});
+  goalMark();const L=S.place||MODE()!=='lap'?null:LOOPS[S.loop+'_'+S.dir];if(L)leg(ptsOf(L.e),'lap',{w:7.5});
+  if(!S.place&&S.loop==='SP'&&MODE()==='lap')S.spots.forEach(id=>{const p=SPOTS[id],q=p.hub||p.pts&&p.pts[0].slice(1);if(q)marker(q,spotN(id),'spot').querySelector('.no').textContent='✓'});
   homeMark();place();return}
- const {en,ex,loopE,H}=cur;
+ const {en,ex,loopE,H,O}=cur;
+ if(cur.road){if(cur.sC)leg(cur.sC.P,'go',{w:6,surf:1});else hop(O,H,'go',t('howRoad'),.5);for(const c of cur.sC&&cur.sC.cams||[])camMark(posAt(cur.sC,c.s));goalMark();homeMark();place();return}
  leg(ptsOf(loopE),'lap',{w:7.5});leg(ptsOf(en.apE),'go',{w:6});leg(ptsOf(ex.E),'back',{w:5.5});
- if(cur.sA)leg(cur.sA.P,'go',{w:6,surf:1});else hop(H,en.e.p,'go',t('lgGo'),.42);
- if(cur.sC)leg(cur.sC.P,'back',{w:5.5,surf:1});else hop(ex.x.p,H,'back',t('lgBack'),.42);
+ if(cur.sA)leg(cur.sA.P,'go',{w:6,surf:1});else hop(O,en.e.p,'go',t('lgGo'),.42);
+ if(cur.sC)leg(cur.sC.P,'back',{w:5.5,surf:1});else hop(ex.x.p,H,'back',tG('lgBack'),.42);
  for(const X of [cur.R,cur.sA,cur.sC])if(X)for(const c of X.cams||[])camMark(posAt(X,c.s));
  if(cur.sp)cur.stops.forEach((st,i)=>{const p=cur.pas.find(a=>a[0]===st.id);marker(p?[p[1],p[2]]:cur.wps[i].p,spotN(st.id),'spot').querySelector('.no').textContent=i+1});
  else for(const p of cur.pas)marker([p[1],p[2]],paName(p[0]),'pa');
- marker(en.e.p,rampName(en.e.n),'in');marker(ex.x.p,rampName(ex.x.n),'out');homeMark();
+ marker(en.e.p,rampName(en.e.n),'in');marker(ex.x.p,rampName(ex.x.n),'out');goalMark();homeMark();
  place();
 }
 function size(){const r=svg.getBoundingClientRect();return[r.width||800,r.height||600]}
@@ -1171,9 +1279,9 @@ function bmSync(W,Hh,rot){
 function fit(){
  MAPT=false;
  const [W,Hh]=size();let pts=[];
- if(cur){for(const ei of cur.loopE.concat(cur.en.apE,cur.ex.E))for(const p of E[ei].pts)pts.push(p);pts.push(cur.H)}
+ if(cur){for(const ei of cur.road?[]:cur.loopE.concat(cur.en.apE,cur.ex.E))for(const p of E[ei].pts)pts.push(p);pts.push(cur.H,cur.O)}
  else if(S.place)pts=[[S.place.lat-0.03,S.place.lon-0.04],[S.place.lat+0.03,S.place.lon+0.04]];
- else if(LOOPS[S.loop+'_'+S.dir])for(const ei of LOOPS[S.loop+'_'+S.dir].e)pts.push(...E[ei].pts);
+ else if(MODE()==='lap'&&LOOPS[S.loop+'_'+S.dir])for(const ei of LOOPS[S.loop+'_'+S.dir].e)pts.push(...E[ei].pts);
  else pts=N.filter(p=>p[0]>35.4&&p[0]<35.75&&p[1]>139.6&&p[1]<139.85);
  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const p of pts){const q=PX(p[0],p[1]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
  const pad=0.1,w=Math.max(x1-x0,(y1-y0)*W/Hh)*(1+2*pad)+400;
@@ -1232,7 +1340,7 @@ function locate(quiet,then){
 const oldFix=ms=>!S.place||S.place.stale||Date.now()-S.place.at>ms;
 // the new position; the plan is only redone when it moved enough to matter, and a chosen entrance or exit survives a small move
 function setPlace(p){
- const m=cur?dist(cur.H,[p.lat,p.lon]):1e9;S.place=p;clearMsg();coarseMsg(p.acc);
+ const m=cur?dist(cur.O,[p.lat,p.lon]):1e9;S.place=p;clearMsg();coarseMsg(p.acc);
  if(NV){save();return}
  if(m>300){S.ent=null;S.ext=null}
  syncLoc();save();if(m>40||!cur){render();if(m>300)fit()}
@@ -1280,7 +1388,7 @@ function planFix(f){
  if(o&&!o.stale&&mv<6&&now-o.at<5000&&!helpKey)return;
  S.place={src:'gps',lat:+f.lat.toFixed(6),lon:+f.lon.toFixed(6),acc:Math.round(f.acc||0),at:now};
  if(helpKey&&helpKey!=='coarse')clearMsg();coarseMsg(f.acc);syncLoc();
- const from=cur?cur.H:PF.p,far=from?dist(from,h):1e9;
+ const from=cur?cur.O:PF.p,far=from?dist(from,h):1e9;
  if(far>250&&now-PF.at>4000){PF.at=now;PF.p=h;if(far>300)S.ent=S.ext=null;const had=!!cur;save();render();if(!had||!MAPT)fit();if(had&&cur)toast(t('replanned'))}
  else meMove();
  // already driving without navigation: say what is missing
@@ -1300,7 +1408,7 @@ function goNav(){
 const NAV_URL='https://shuto-loop.github.io/';
 let GRID=null;
 const navOK=()=>!!navigator.geolocation&&window.isSecureContext&&!geoBlocked();
-function navLink(){return NAV_URL+'#go='+encodeURIComponent(JSON.stringify({loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,lang:S.lang}))}
+function navLink(){return NAV_URL+'#go='+encodeURIComponent(JSON.stringify({goal:S.goal,how:S.how,loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,lang:S.lang}))}
 const rawRoad=nm=>(nm||'').replace(/^首都高速(道路)?/,'');
 const brg=(a,b)=>(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI+360)%360;   // compass bearing; PX y points south
 const adiff=(a,b)=>((a-b)%360+540)%360-180;
@@ -1323,11 +1431,14 @@ function buildRoute(edges,parts,lapOff){
  const R={edges,parts,P,eS,len:s,sA:f<0?0:eS[f],sB:l<0?0:l+1<edges.length?eS[l+1]:s,lapOff:lapOff||0};
  R.lap=f>=0;R.M=maneuvers(R);return R;
 }
+// a drive without the Shuto: an empty route that sits at one point
+const RZ=p=>{const [x,y]=PX(p[0],p[1]);return{edges:[],parts:[],eS:[],M:[],P:[{x,y,s:0,k:0}],len:0,sA:0,sB:0,lap:false,lapOff:0}};
+// parts of a route: 0 to the lap, 1 the lap, 2 on to the exit; 3 all of it, when the Shuto is only the way there
 function routeOfPlan(c,first=[]){
  const {en,ex,loopE}=c;let lap=loopE;
  // the way home may branch off before the join point: the lap stops at that fork
  if(ex.src){const f0=ex.E.length?E[ex.E[0]].f:ex.x.v;for(let i=loopE.length-1;i>0;i--)if(E[loopE[i]].f===f0){lap=loopE.slice(0,i);break}}
- const R=buildRoute([...first,...en.apE,...lap,...ex.E],[...first.map(()=>0),...en.apE.map(()=>0),...lap.map(()=>1),...ex.E.map(()=>2)]);
+ const R=buildRoute([...first,...en.apE,...lap,...ex.E],[...first.map(()=>0),...en.apE.map(()=>0),...lap.map(()=>c.via?3:1),...ex.E.map(()=>2)]);
  if(R)R.M.forEach(m=>{if(m.type==='exit')m.x=ex.x.n});
  return R;
 }
@@ -1448,7 +1559,7 @@ function ownLeg(kind,fix,R,home){
   const l=r.leg,L={local:true,kind,len:l.len,time:l.time,P:l.P.map(p=>({x:p[0],y:p[1],s:p[2],k:0})),M:[],roads:l.roads,stops:l.stops.map(s=>({s})),lim:l.lim,sig:l.sig,d:kind?0:Math.max(0,l.len-(l.M.length&&l.M[l.M.length-1].last?l.M[l.M.length-1].s:l.len))};
   for(const m of l.M)L.M.push(m.last?{s:m.s,type:'turn',ent:true,ic:m.ic,ln:m.ln}:{s:m.s,type:'turn',loc:true,ic:m.ic,d:m.d,x:m.x,road:m.road,ln:m.ln});
   if(kind===2)L.M.push({s:l.len,type:'arr',ic:'flag'});return L})}
-const setLeg=(v,kind,L)=>{v[kind?'C':'A']=L;v.surfErr=0;camsOn(L);if(v.phase===kind){v.s=null;v.mi=0;v.off=0;if(!kind||v.rrSay)legSay(L,v.rrSay);v.rrSay=false}drawNav();return L};
+const setLeg=(v,kind,L)=>{v[kind?'C':'A']=L;v.surfErr=0;camsOn(L);if(v.phase===kind){v.s=null;v.mi=0;v.off=0;if(!kind||v.rrSay||v.first)legSay(L,v.rrSay);v.rrSay=v.first=false}drawNav();return L};
 // said when a street route arrives: where to set off and the first turn, before the car has moved
 function legSay(L,re){
  const m=L.M.find(m=>m.type!=='arr'),r=L.roads[0]&&L.roads[0].nm;let x=re?t('sayReroute'):r?t('sayFrom',{r:stName2(r)}):'';
@@ -1459,6 +1570,8 @@ function streetLeg(kind,fix,val){const v=NV,key=kind?'C':'A',g=v.gen;v[key+'busy
 const fixOf=f=>({lat:f.lat,lon:f.lon,hd:f.heading??f.hd??null});
 const legA=(from,foot)=>foot?legAval(from,foot):streetLeg(0,fixOf(from),()=>legAval(from));
 const legC=()=>streetLeg(2,null,legCval);
+// the whole way to a meet-up place on the streets, from f
+const legD=f=>streetLeg(2,fixOf(f),()=>reqLeg(2,fixLoc({lat:f.lat,lon:f.lon},f.heading),{lat:NV.home[0],lon:NV.home[1]},{}));
 // what a turn on the streets says
 const EN=new Map();
 const enLoad=()=>LI!==2||EN.size?null:fetch('roads-en.json').then(r=>r.json()).then(o=>{for(const k in o)EN.set(k,o[k])}).catch(()=>{});
@@ -1599,9 +1712,9 @@ function netMatch(x,y,hd,acc){
 function navStart(sim,z,old){
  if(!cur||!D)return;
  if(NV)navEnd();
- const R=routeOfPlan(cur);if(!R)return;
- NV={R,gen:0,en:cur.en,fresh:!!old,sim:null,mult:8,phase:0,s:null,sShow:0,v:0,tFix:0,gps:null,hd:null,rot:null,car:null,follow:true,off:0,p0:0,p0s:null,mi:0,
-  ent:cur.en.e.p,entName:cur.en.e.n,exitName:cur.ex.x.n,exitP:cur.ex.x.p,home:cur.H,homeName:cur.home,back:cur.bk,pas:cur.pas,
+ const direct=!!cur.road,R=direct?RZ(cur.O):routeOfPlan(cur);if(!R)return;const e0=direct?{}:cur.en.e,x0=direct?{}:cur.ex.x;
+ NV={R,gen:0,direct,org:cur.O,first:direct,en:cur.en,fresh:!!old,sim:null,mult:8,phase:direct?2:0,s:null,sShow:0,v:0,tFix:0,gps:null,hd:null,rot:null,car:null,follow:true,off:0,p0:0,p0s:null,mi:0,
+  ent:e0.p,entName:e0.n,exitName:x0.n,exitP:x0.p,home:cur.H,homeName:cur.home,back:cur.bk,pas:cur.pas,
   info:infoEvents(R,cur.pas,false),paDone:new Set(),watch:null,raf:0,last:0,remAt:-1e9,shown:{},A:null,C:null};
  document.body.classList.add('navon');$('nav').hidden=false;$('nvCenter').hidden=true;
  navZoom(0);
@@ -1611,18 +1724,20 @@ function navStart(sim,z,old){
   if(st){NV.Atried=true;NV.phase=1;NV.s=NV.sShow=st.s;navZoom(1);NV.paused=st}else pauseClear()}
  // street route to the entrance: from the first fix (or the start point if none comes), then the way home
  const v=NV;
- if(sim){NV.Atried=true;NV.Ap=legA({lat:cur.H[0],lon:cur.H[1]})}
- else setTimeout(()=>{if(NV===v&&!v.Atried){v.Atried=true;legA({lat:v.home[0],lon:v.home[1]})}},6000);
- legC();camsOn(R);limitsOn(R);
+ const o0={lat:v.org[0],lon:v.org[1]};
+ if(sim){NV.Atried=true;NV.Ap=direct?legD(o0):legA(o0)}
+ else setTimeout(()=>{if(NV===v&&!v.Atried){v.Atried=true;direct?legD(o0):legA(o0)}},6000);
+ if(!direct){legC();camsOn(R);limitsOn(R)}
  if(sim)simStart();
  else{
   geoKick();
   compass(true);
  }
  wake();
- if(NV.paused)navResume(false);else say(t(old?'locating':'sayGo',{i:rampName(NV.entName)}),true);      // also unlocks speech on phones: this runs inside the tap
+ if(NV.paused)navResume(false);else say(old?t('locating'):sayGo(),true);      // also unlocks speech on phones: this runs inside the tap
  NV.raf=requestAnimationFrame(navFrame);
 }
+const sayGo=()=>NV.direct?t('sayGoTo',{h:NV.homeName}):t('sayGo',{i:rampName(NV.entName)});
 function navEnd(){
  if(!NV)return;const v=NV;NV=null;if(!v.sim)pauseClear();
  if(v.sim)clearInterval(v.sim.tm);
@@ -1656,8 +1771,8 @@ function navFix(f){
  NV.coarse=0;
  if(NV.fresh){                                         // started from an old position: is the plan still for here?
   NV.fresh=false;
-  if(dist([f.lat,f.lon],NV.home)>150){const c0=cur;S.place={src:'gps',lat:+f.lat.toFixed(6),lon:+f.lon.toFixed(6),acc:Math.round(f.acc),at:now};S.ent=S.ext=null;save();render();if(cur){navStart(false);navFix(f);return}cur=c0}
-  else say(t('sayGo',{i:rampName(NV.entName)}))}
+  if(dist([f.lat,f.lon],NV.org)>150){const c0=cur;S.place={src:'gps',lat:+f.lat.toFixed(6),lon:+f.lon.toFixed(6),acc:Math.round(f.acc),at:now};S.ent=S.ext=null;save();render();if(cur){navStart(false);navFix(f);return}cur=c0}
+  else say(sayGo())}
  const [x,y]=PX(f.lat,f.lon),pv=NV.gps;let spd=f.spd,hd=f.hd;
  const dd=pv?Math.hypot(x-pv.x,y-pv.y):0,dt=pv?(now-pv.t)/1000:0;
  // phones repeat the last fix in tunnels: no news there. Outside, a fix that stays put is a car that stopped
@@ -1673,11 +1788,15 @@ function navFix(f){
  if(NV.phase===2){
   // left the Shuto half way and got on again: the earlier route goes on
   if(NV.back1!=null){const n=netTrack(x,y,hd,f.acc,v1,dd);if(n.sure){const s1=NV.back1,w=routeMatch(R,x,y,hd,f.acc,0,R.len,s1);NV.back1=null;toShuto(w?w.s:s1,now,spd);if(!w)reroute(n.ei,x,y,hd,f.acc);return}}
+  if(NV.direct){                                         // on the streets all the way; got on the Shuto instead: from there to the exit nearest the place
+   if(!NV.Atried){NV.Atried=true;legD(fixLoc(f,hd))}
+   const n=netTrack(x,y,hd,f.acc,v1,dd),mC=NV.C?matchLeg(NV.C,x,y,hd,f.acc,gap):null,up=n.sure&&n.ramp>60&&(n.fast>=5||n.after>1200);
+   if(n.sure&&(NV.C?!mC||up:!NV.Cbusy)&&joinShuto(n.ei,x,y,hd,f.acc,spd,true))return}
   const C=NV.C,q=PX(NV.home[0],NV.home[1]);
   if(C){const m=matchLeg(C,x,y,hd,f.acc,gap);if(m)take(m,now,spd);else offSurf(f,hd,v1)}
   // with a street route: its end (it may circle the block first for one-way streets); without: 150 m from home
   const dh=Math.hypot(q[0]-x,q[1]-y);
-  if(!NV.arrived&&(C&&NV.s!=null?NV.s>=C.len-40||dh<40:dh<150)){NV.arrived=true;say(t('sayArrive'),true)}
+  if(!NV.arrived&&(C&&NV.s!=null?NV.s>=C.len-40||dh<40:dh<150)){NV.arrived=true;say(tG('sayArrive',{h:NV.homeName}),true)}
   return}
  let m=null;
  if(NV.phase===0){
@@ -1736,8 +1855,8 @@ function netTrack(x,y,hd,acc,v,dd){
  n.sure=Date.now()>(NV.noGuess||0)&&(n.ramp>60&&n.after>400&&v>9||n.fast>=5||n.d>1800&&v>10);
  return n}
 function swapPlan(c,R,phase){                           // navigation goes on with another plan
- c.home=t('startPt');c.bk=backUrl(exitDest(c.ex.x),c.H);cur=c;
- Object.assign(NV,{R,gen:NV.gen+1,en:c.en,ent:c.en.e.p,entName:c.en.e.n,exitName:c.ex.x.n,exitP:c.ex.x.p,back:c.bk,pas:c.pas,info:infoEvents(R,c.pas,false),
+ c.home=endN();c.bk=backUrl(exitDest(c.ex.x),c.H);cur=c;
+ Object.assign(NV,{R,direct:false,first:false,gen:NV.gen+1,en:c.en,ent:c.en.e.p,entName:c.en.e.n,exitName:c.ex.x.n,exitP:c.ex.x.p,back:c.bk,pas:c.pas,info:infoEvents(R,c.pas,false),
   A:null,C:null,Abusy:false,Cbusy:false,phase,s:null,sShow:0,mi:0,off:0,offE:null,left:false,nt:null,p1:0,wide:0,guess:null,rerouted:Date.now()});
  legC();camsOn(R);limitsOn(R);drawNav()}
 // the car is on the Shuto at edge ei: a whole lap (or the chosen places) from wherever that leads in, and an exit to match
@@ -1745,9 +1864,9 @@ function joinShuto(ei,x,y,hd,acc,spd,guess){
  const e=E[ei],now=Date.now(),re=NV.phase===1;let en=re?D.entries[NV.en.i]:NV.nt&&NV.nt.ramp>30?NV.nt.ent:null;
  if(!en){let b=8000;for(const c of D.entries){const d=dj(c.v).dist[e.f];if(d<b){b=d;en=c}}}
  const force={i:en?D.entries.indexOf(en):-1,e:{n:en?en.n:'',p:en?en.p:N[e.f],v:e.t,tv:en?en.v:e.f},ds:0};
- const go=dir=>{const o=S.dir;S.dir=dir;try{return planWith({force,home:NV.home})}finally{S.dir=o}};
+ const mode=MODE()==='lap'?'lap':'via',go=dir=>{const o=S.dir;S.dir=dir;try{return planWith({force,home:NV.home,mode})}finally{S.dir=o}};
  let c=go(S.dir),turned='';
- if(S.loop!=='SP'&&(!c||c.en.ap>6000)){const o=S.dir==='ccw'?'cw':'ccw',c2=go(o);if(c2&&(!c||c2.en.ap<c.en.ap-6000)){c=c2;S.dir=o;turned=dirName(S.loop,o);syncCtl();save()}}
+ if(mode==='lap'&&S.loop!=='SP'&&(!c||c.en.ap>6000)){const o=S.dir==='ccw'?'cw':'ccw',c2=go(o);if(c2&&(!c||c2.en.ap<c.en.ap-6000)){c=c2;S.dir=o;turned=dirName(S.loop,o);syncCtl();save()}}
  const R=c&&routeOfPlan(c,[ei]);if(!R)return false;
  swapPlan(c,R,1);const m=routeMatch(R,x,y,hd,acc,0,e.len+600,null);
  Object.assign(NV,{s:m?m.s:0,sShow:m?m.s:0,tFix:now,v:vel(spd)});navZoom(1);NV.guess=guess?{s:NV.s}:null;
@@ -1756,20 +1875,24 @@ function joinShuto(ei,x,y,hd,acc,spd,guess){
  return true}
 // not up there after all, or down again before the lap had got anywhere: to an entrance again, whichever is best from here
 function backToStreet(f,hd){
+ if(MODE()==='road'){                                   // was on the way to a meet-up place by street
+  cur=planWith({org:[f.lat,f.lon],home:NV.home});cur.home=NV.homeName;cur.bk=NV.back=backUrl(cur.O,cur.H);
+  Object.assign(NV,{R:RZ(cur.O),gen:NV.gen+1,direct:true,en:null,pas:[],info:[],A:null,C:null,Abusy:false,Cbusy:false,phase:2,s:null,sShow:0,mi:0,off:0,offE:null,left:false,nt:null,guess:null,back1:null,noGuess:Date.now()+60000,rerouted:Date.now()});
+  navZoom(2);drawNav();say(t('sayStreetG',{h:NV.homeName}),true);legD(fixLoc(f,hd));return}
  const c=planWith({org:[f.lat,f.lon],home:NV.home}),R=c&&routeOfPlan(c);if(!R)return;
  swapPlan(c,R,0);NV.noGuess=Date.now()+60000;navZoom(0);say(t('sayStreet'),true);legA(fixLoc(f,hd))}
 function leaveShuto(f,hd){
  const R=NV.R;if(NV.guess||NV.s<R.sA+(R.sB-R.sA)*.12){backToStreet(f,hd);return}
- Object.assign(NV,{back1:NV.s,gen:NV.gen+1,phase:2,s:null,sShow:0,mi:0,off:0,C:null,Cbusy:false,nt:null});navZoom(2);say(t('sayLeft2'),true);
+ Object.assign(NV,{back1:NV.s,gen:NV.gen+1,phase:2,s:null,sShow:0,mi:0,off:0,C:null,Cbusy:false,nt:null});navZoom(2);say(tG('sayLeft2',{h:NV.homeName}),true);
  streetLeg(2,fixOf(fixLoc(f,hd)),()=>reqLeg(2,fixLoc(f,hd),{lat:NV.home[0],lon:NV.home[1]},{}))}
 const lastFix=()=>{const g=NV.gps,[lat,lon]=UN(g.x,g.y);return{lat,lon,acc:g.acc}};
 function navHw(){
- const n=NV.nt,up=NV.phase===1&&NV.guess&&NV.sShow-NV.guess.s<2500,dn=!NV.sim&&(NV.phase===0||NV.phase===2&&NV.back1!=null)&&n&&n.d>90,k=NV.paused?'':up?'hwOff':dn?'hwOn':'';
+ const n=NV.nt,up=NV.phase===1&&NV.guess&&NV.sShow-NV.guess.s<2500,dn=!NV.sim&&(NV.phase===0||NV.phase===2&&(NV.back1!=null||NV.direct))&&n&&n.d>90,k=NV.paused?'':up?'hwOff':dn?'hwOn':'';
  $('nvHw').hidden=!k;setT('nvHw',k?t(k):'')}
 $('nvHw').onclick=()=>{
  if(!NV||!NV.gps)return;const g=NV.gps,f=lastFix();
  if(NV.phase===1){NV.guess=null;backToStreet(f,g.hd);return}
- const n=NV.nt;if(!n)return;const w=routeMatch(NV.R,g.x,g.y,g.hd,g.acc,0,NV.R.len,NV.back1);
+ const n=NV.nt;if(!n)return;const w=NV.direct?null:routeMatch(NV.R,g.x,g.y,g.hd,g.acc,0,NV.R.len,NV.back1);
  if(w&&(NV.back1!=null||w.s<NV.R.sA+300)){NV.back1=null;toShuto(w.s,Date.now(),g.spd)}else joinShuto(n.ei,g.x,g.y,g.hd,g.acc,g.spd,false)};
 /* ---------- a stop in a PA ---------- */
 // PAs on the route: where the way in leaves the carriageway (in), the parking bays (s), where the way out ends (end)
@@ -1783,7 +1906,7 @@ function navPause(st){
  say(t('sayPause',{p:paName(st.n)}),true);
  try{NV.wl&&NV.wl.release()}catch(e){}                  // the screen may go dark while resting
  // phones often drop a page left alone for long: enough is kept to go on from here after a reload
- if(!NV.sim)try{localStorage.setItem('shutoPause',JSON.stringify({t:Date.now(),n:st.n,done:[...NV.paDone],S:{loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,place:S.place,ent:cur.en.i,ext:cur.ex.i}}))}catch(e){}
+ if(!NV.sim)try{localStorage.setItem('shutoPause',JSON.stringify({t:Date.now(),n:st.n,done:[...NV.paDone],S:{goal:S.goal,how:S.how,loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,place:S.place,ent:cur.en.i,ext:cur.ex.i}}))}catch(e){}
 }
 const pauseClear=()=>{try{localStorage.removeItem('shutoPause')}catch(e){}};
 function navResume(auto){
@@ -1820,10 +1943,10 @@ function offSurf(f,hd,v1){
  NV.off++;
  if(NV.off<3||NV[key+'busy']||now-(NV.rrAt||0)<(L.local?6000:12000)||NV.rrP&&Math.hypot(NV.rrP[0]-x,NV.rrP[1]-y)<40)return;
  // going up a ramp, it seems: wait and see (netTrack decides, or a stop at lights says street)
- if(kind===0&&NV.nt&&NV.nt.ramp>60&&NV.nt.d>100&&v1>4)return;
+ if((kind===0||NV.direct)&&NV.nt&&NV.nt.ramp>60&&NV.nt.d>100&&v1>4)return;
  NV.rrAt=now;NV.rrP=[x,y];const v=NV;
  if(kind===0&&S.ent==null){                             // another entrance much closer by now?
-  const o=[f.lat,f.lon],c=planWith({org:o,home:NV.home}),T=e=>DETOUR*dist(o,e.e.p)/SURF+e.ap/EXP;
+  const o=[f.lat,f.lon],c=planWith({org:o,home:NV.home}),T=e=>DETOUR*dist(o,e.e.p)/SURF+e.ap/EXP+(e.t2||0);
   if(c&&c.en.i!==NV.en.i&&T(c.en)<T(NV.en)-120){const R=routeOfPlan(c);if(R){swapPlan(c,R,0);say(t('sayNewEnt',{i:rampName(NV.entName)}),true);legA(fixLoc(f,hd));return}}}
  v.rrSay=true;
  (L.local?streetLeg(kind,{lat:f.lat,lon:f.lon,hd},()=>kind?reqLeg(2,fixLoc(f,hd),{lat:NV.home[0],lon:NV.home[1]},{}):legAval(fixLoc(f,hd))):reqLeg(kind,fixLoc(f,hd),L.q.to,L.q.o)).then(n=>{if(n&&NV===v){v.rerouted=Date.now();if(!n.local)say(t('sayReroute'),true)}});
@@ -1832,14 +1955,14 @@ function navHome(){
  if(!NV||NV.phase===2)return;navZoom(2);NV.phase=2;NV.left=false;NV.s=null;NV.sShow=0;NV.mi=0;NV.off=0;
  if(!NV.C&&!NV.Cbusy)legC();
  const q=PX(NV.home[0],NV.home[1]),c=NV.gps||R0(NV.R);
- say(t(NV.C?'sayOffR':'sayOff',{h:NV.homeName,d:spokenD(NV.C?NV.C.len:Math.hypot(q[0]-c.x,q[1]-c.y))}),true);
+ say(tG(NV.C?'sayOffR':'sayOff',{h:NV.homeName,d:spokenD(NV.C?NV.C.len:Math.hypot(q[0]-c.x,q[1]-c.y))}),true);
 }
 const R0=R=>R.P[R.P.length-1];
 // back onto the route from another Shuto road. Before the lap has really begun: a whole new one from here. On the lap: back
 // onto what is left of it, never straight on to the exit, and not past a chosen place that is still to come
 function reroute(ei,x,y,hd,acc){
  const R=NV.R,sNow=NV.s??0,e=E[ei],last=E[R.edges[R.edges.length-1]].t;
- if(R.lap&&sNow<R.sA+(S.loop==='SP'?0:1500)&&joinShuto(ei,x,y,hd,acc,NV.sp||0,false))return true;
+ if((cur&&cur.via||R.lap&&sNow<R.sA+(S.loop==='SP'?0:1500))&&joinShuto(ei,x,y,hd,acc,NV.sp||0,false))return true;
  const r=dijkstra(e.t,null,70000),sp=NV.info.find(ev=>ev.k==='spot'&&ev.s>sNow+50),lim=R.lap&&sNow<R.sB-200?Math.min(R.sB,sp?sp.s:1e12):1e12;
  let b=null;R.edges.forEach((q,i)=>{const at=R.eS[i],d=r.dist[E[q].f];if(at<sNow-100||at>lim||!isFinite(d))return;const c=d+(at-sNow)*.6;if(!b||c<b.c)b={c,i}});
  if(!b&&!isFinite(r.dist[last]))return false;
@@ -1873,7 +1996,7 @@ function navTick(){
   NV.sShow=Math.abs(tg-NV.sShow)>400?tg:NV.sShow+(tg-NV.sShow)*0.35;
   const p=posAt(L,NV.sShow);x=p.x;y=p.y;hd=brg(posAt(L,NV.sShow-20),posAt(L,NV.sShow+60));
  }else if(g){x=g.x;y=g.y;hd=g.hd!=null?g.hd:NV.compass!=null?NV.compass:null}
- else[x,y]=PX(NV.home[0],NV.home[1]);                 // no fix yet: where the drive starts
+ else[x,y]=PX(NV.org[0],NV.org[1]);                 // no fix yet: where the drive starts
  NV.car=[x,y];NV.hd=hd;
  if(hd!=null)NV.rot=NV.rot==null?hd:(NV.rot+adiff(hd,NV.rot)*0.3+360)%360;
  if(NV.follow){const [W,Hh]=size(),vh=view.w*Hh/W;view.x=x-view.w/2;view.y=y-vh*(navRot()?0.64:0.5)}
@@ -1891,8 +2014,8 @@ function drawNav(){
  legReset();gMark.innerHTML='';lbK='';NV.carK=null;
  // every leg in its colour; what has been driven turns grey (navRem moves the start of the coloured part)
  const R=NV.R,legs=[NV.A,R,NV.C].filter(Boolean),of=(X,ph,kind,o)=>{const L=leg(X,kind,{w:8,base:1,...o});if(L)L.ph=ph;return L};
- if(NV.C)of(NV.C.P,2,'back',{surf:1});
- for(const p of [2,1,0]){const i=R.P.findIndex(a=>R.parts[a.k]===p);if(i<0)continue;let j=i;while(j<R.P.length-1&&R.parts[R.P[j].k]===p)j++;of(R.P.slice(i,j+1),1,['go','lap','back'][p])}
+ if(NV.C)of(NV.C.P,2,NV.direct?'go':'back',{surf:1});
+ for(const p of [2,1,3,0]){const i=R.P.findIndex(a=>R.parts[a.k]===p);if(i<0)continue;let j=i;while(j<R.P.length-1&&R.parts[R.P[j].k]===p)j++;of(R.P.slice(i,j+1),1,['go','lap','back','lap'][p])}
  if(NV.A)of(NV.A.P,0,'go',{surf:1});
  NV.gLine=mk('path',{fill:'none',stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'3 8','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
  NV.remAt=-1e9;
@@ -1903,7 +2026,7 @@ function drawNav(){
  $('nvAttr').hidden=!(NV.A||NV.C||bmOn);
  NV.info.filter(ev=>ev.k==='pa').forEach(ev=>marker(ev.p,paName(ev.n),'pa'));
  NV.info.filter(ev=>ev.k==='spot').forEach(ev=>marker(ev.p,paName(ev.n),'spot').querySelector('.no').textContent='★');
- marker(NV.ent,rampName(NV.entName),'in');marker(NV.exitP,rampName(NV.exitName),'out');marker(NV.home,NV.homeName,'home');
+ if(!NV.direct)marker(NV.ent,rampName(NV.entName),'in'),marker(NV.exitP,rampName(NV.exitName),'out');marker(NV.home,NV.homeName,'home');
  place();
 }
 function navRem(){
@@ -1917,24 +2040,26 @@ function navRem(){
 function curRoad(){const R=NV.R,e=E[R.edges[R.P[segAt(R,NV.sShow)].k]];return e.link||!e.nm?t('ramp'):roadName(rawRoad(e.nm))}
 function setT(id,v){if(NV.shown[id]!==v){NV.shown[id]=v;$(id).textContent=v}}
 function setH(id,v){if(NV.shown[id]!==v){NV.shown[id]=v;$(id).innerHTML=v}}
+// time for the m metres still to go on a street leg: its own time, in proportion
+const lt1=(L,m)=>L&&L.time&&L.len?L.time*Math.min(1.5,m/L.len):m/SURF;
 function navBanner(){
  const R=NV.R,s=NV.sShow,c=NV.car,L=legR(),on=L&&NV.s!=null&&!NV.left,surf=NV.phase!==1;let ico,d='',main='',next='',gm='';
  const gmA=(u,k)=>`<a class="nvgm" href="${esc(u)}" target="_blank" rel="noopener">${esc(t(k))}</a>`;
  // Google only as the way out when there is no street route to follow
- if((!L||NV.left)&&!NV[(NV.phase?'C':'A')+'busy']){if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,'gmHome')}
+ if((!L||NV.left)&&!NV[(NV.phase?'C':'A')+'busy']){if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,goalP()?'gmHomeG':'gmHome')}
  if(NV.paused){ico=icoSvg('P');main=t('paHere',{p:paName(NV.paused.n)});next=t('paWait');gm=`<button class="nvgm cont" id="nvGo">▶ ${esc(t('navCont'))}</button>`}
- else if(NV.arrived){ico=icoSvg('flag');main=t('arrived');gm=''}
+ else if(NV.arrived){ico=icoSvg('flag');main=tG('arrived',{h:NV.homeName});gm=''}
  else if(on){
   while(NV.mi<L.M.length&&L.M[NV.mi].s<s-15)NV.mi++;
   const m=L.M[NV.mi];
   if(m&&m.type!=='arr'){ico=icoSvg(m.ic||m.side);d=fmtD(m.s-s);main=capF(instr(m));const m2=L.M[NV.mi+1];
    if(m2&&m2.type!=='arr'&&m2.s-m.s<(surf?500:3000))next=t('thenTxt',{d:fmtD(m2.s-m.s),i:instr(m2)})}
   else if(NV.phase===1){ico=icoSvg('S');d=fmtD(R.len-s);const e=E[R.edges[R.P[segAt(R,s)].k]];main=e.link?t('rampTo',{x:rampName(NV.exitName)}):t('follow',{r:curRoad()})}
-  else if(NV.phase===2){ico=icoSvg('flag');d=NV.arrived?'':fmtD(L.len-s);main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName})}
+  else if(NV.phase===2){ico=icoSvg('flag');d=NV.arrived?'':fmtD(L.len-s);main=NV.arrived?tG('arrived',{h:NV.homeName}):tG('homeT',{h:NV.homeName})}
   else{ico=icoSvg('S');d=fmtD(L.len-s);main=L.M.some(m=>m.entN)?t('onShuto'):t('toEnt',{i:rampName(NV.entName)})}
  }else if(L&&surf&&!NV.left&&L.M.length&&(!c||Math.hypot(L.P[0].x-c[0],L.P[0].y-c[1])<500)){
   // not on the street route yet (parked beside it, just worked out): the first turn all the same
-  const m=L.M[0],m2=L.M[1],r=L.roads[0]&&L.roads[0].nm;ico=icoSvg(m.ic||m.side||'S');d=fmtD(m.s+(c?Math.hypot(L.P[0].x-c[0],L.P[0].y-c[1]):0));main=m.type==='arr'?t('homeT',{h:NV.homeName}):capF(instr(m));
+  const m=L.M[0],m2=L.M[1],r=L.roads[0]&&L.roads[0].nm;ico=icoSvg(m.ic||m.side||'S');d=fmtD(m.s+(c?Math.hypot(L.P[0].x-c[0],L.P[0].y-c[1]):0));main=m.type==='arr'?tG('homeT',{h:NV.homeName}):capF(instr(m));
   next=(r?t('startOn',{r:stName2(r)}):'')+(m2&&m2.type!=='arr'&&m2.s-m.s<500?(r?LI===2?'. ':'。':'')+t('thenTxt',{d:fmtD(m2.s-m.s),i:instr(m2)}):'');
  }else{
   const tg=NV.phase===0?NV.ent:NV.home,q=PX(tg[0],tg[1]);
@@ -1944,20 +2069,20 @@ function navBanner(){
   const why=NV[(NV.phase?'C':'A')+'busy']?t('routing'):!L&&NV.surfErr?t('surfFail'):'';
   if(NV.phase===0){main=t('toEnt',{i:rampName(NV.entName)});next=why||(L?t('toRoute'):t('toEntSub'))}
   else if(NV.left&&NV.phase===1){main=t('leftShuto');next=t('leftSub')}
-  else{main=NV.arrived?t('arrived'):t('homeT',{h:NV.homeName});next=NV.arrived?'':why||(L?t('toRoute'):t('homeSub'))}
+  else{main=NV.arrived?tG('arrived',{h:NV.homeName}):tG('homeT',{h:NV.homeName});next=NV.arrived?'':why||(L?t('toRoute'):t(NV.direct?'goSub':'homeSub'))}
  }
  const lm=on&&!NV.arrived&&!NV.paused&&L.M[NV.mi],lh=lm&&lm.ln&&lm.s-s<450?laneHtml(lm):'';setH('nvLane',lh);$('nvLane').hidden=!lh;
  setH('nvIco',ico);setT('nvD',d);setT('nvI',main);setT('nvNext',next);setH('nvGm',gm);
  // bottom: where you are, lap progress, what is left
  const street=()=>{let n='';for(const r of L.roads){if(r.s>s+5)break;if(r.nm)n=r.nm}return n};
- setT('nvRoad',NV.left?t('leftShuto'):NV.paused?paName(NV.paused.n):NV.phase===1?curRoad():(on&&stName2(street()))||t(NV.phase?'ph2':'ph0'));
+ setT('nvRoad',NV.left?t('leftShuto'):NV.paused?paName(NV.paused.n):NV.phase===1?curRoad():(on&&stName2(street()))||(NV.phase?tG('ph2',{h:NV.homeName}):t('ph0')));
  const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
  $('nvBarW').hidden=!lap;let lt='';
  if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t(S.loop==='SP'?'tourProg':'lapProg',{a:km(dn),b:km(tot)})}
  let rk,rm;
- if(NV.phase===0){const q=PX(NV.ent[0],NV.ent[1]),a=on?L.len-s:c?Math.hypot(q[0]-c[0],q[1]-c[1])*DETOUR:0;rk=a+R.len+cl;rm=a/SURF+R.len/EXP+cl/SURF}
- else if(NV.phase===1){rk=R.len-s+cl;rm=(R.len-s)/EXP+cl/SURF}
- else{const a=on?L.len-s:c?Math.hypot(hq[0]-c[0],hq[1]-c[1])*DETOUR:0;rk=a;rm=a/SURF}
+ if(NV.phase===0){const q=PX(NV.ent[0],NV.ent[1]),a=on?L.len-s:c?Math.hypot(q[0]-c[0],q[1]-c[1])*DETOUR:0;rk=a+R.len+cl;rm=lt1(NV.A,a)+R.len/EXP+lt1(NV.C,cl)}
+ else if(NV.phase===1){rk=R.len-s+cl;rm=(R.len-s)/EXP+lt1(NV.C,cl)}
+ else{const a=on?L.len-s:c?Math.hypot(hq[0]-c[0],hq[1]-c[1])*DETOUR:0;rk=a;rm=lt1(NV.C,a)}
  setT('nvRem',(lt?lt+' · ':'')+(NV.arrived?'':t('remain',{k:km(rk),m:Math.max(1,Math.round(rm/60))})));
  let bd='',warn=false;const now=Date.now();
  if(NV.sim)bd=t('simB',{n:NV.mult})+(NV.dr?' · '+t('tunnel'):'');
@@ -2039,9 +2164,9 @@ async function simStart(){
  // drive the street route to the entrance when it comes (it is refused inside Claude: then a straight 300 m run-in)
  if(NV.Ap)await Promise.race([NV.Ap,new Promise(r=>setTimeout(r,8000))]);
  if(NV!==v)return;
- const R=NV.R,a=R.P[0],h=PX(NV.home[0],NV.home[1]);
+ const R=NV.R,a=R.P[0],h=PX(NV.org[0],NV.org[1]);
  let ux=a.x-h[0],uy=a.y-h[1];const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
- Object.assign(NV.sim,NV.A?{st:0,d:0}:{st:-1,d:-Math.min(300,L),ux,uy});
+ Object.assign(NV.sim,NV.direct?{st:2,d:0}:NV.A?{st:0,d:0}:{st:-1,d:-Math.min(300,L),ux,uy});
  NV.sim.tm=setInterval(simStep,250);
 }
 function simStep(){
@@ -2090,7 +2215,25 @@ function syncSpots(){
  $('spots').querySelectorAll('.spot').forEach(b=>{const on=S.spots.includes(b.dataset.id);b.setAttribute('aria-checked',on);b.querySelector('i').textContent=on?no.get(b.dataset.id)||'✓':''});
  $('spInfo').textContent=cur&&cur.sp?t('spKm',{k:km(cur.en.ap+cur.L.len+cur.ex.after)}):'';$('spClear').hidden=!S.spots.length;
 }
+const IPIN='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28.5S6.5 19.4 6.5 12.8a9.5 9.5 0 0 1 19 0C25.5 19.4 16 28.5 16 28.5Z"/><circle cx="16" cy="12.8" r="3.2"/></svg>',
+ IRET='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M9 3.5v6.5h6.5"/></svg>';
+function buildGoals(){
+ $('goals').innerHTML=['',...Object.keys(MEETS)].map(id=>`<button class="dir" role="radio" data-id="${id}">${id?IPIN:IRET}<div><span>${esc(id?meetN(id):t('goal0'))}</span><small>${esc(id?MEETS[id].s[LI]:t('goal0s'))}</small></div></button>`).join('');
+ $('hows').innerHTML=[['road','howRoad'],['via','howVia'],['lap','howLap']].map(([k,x])=>`<button role="radio" data-id="${k}">${esc(t(x))}<small></small></button>`).join('');
+ const pick=(k,b)=>()=>{if(S[k]===b.dataset.id)return;S[k]=b.dataset.id;S.ent=null;S.ext=null;syncCtl();save();render();fit()};
+ $('goals').querySelectorAll('button').forEach(b=>b.onclick=pick('goal',b));$('hows').querySelectorAll('button').forEach(b=>b.onclick=pick('how',b));
+}
+function syncGoals(){
+ if(!MEETS[S.goal])S.goal='';if(!['road','via','lap'].includes(S.how))S.how='road';const md=MODE();
+ for(const [id,k] of [['goals','goal'],['hows','how']])$(id).querySelectorAll('button').forEach(b=>{const on=b.dataset.id===S[k];b.setAttribute('aria-checked',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-selected',on)});
+ $('howBox').hidden=!S.goal;$('lapBox').hidden=md!=='lap';$('row2').hidden=md==='road';$('xmLab').hidden=md!=='lap';syncHow();
+}
+function syncHow(){
+ const h=S.goal&&HT.k.startsWith(S.goal+',')?HT:{},m=v=>v?t('howT',{m:v}):'';
+ $('hows').querySelectorAll('button').forEach(b=>{const k=b.dataset.id;b.querySelector('small').textContent=k==='road'?m(h.road)||t('howRoadS'):k==='via'?h.via?m(h.via)+' · ¥'+h.y.toLocaleString():t('howViaS'):t('howLapS')});
+}
 function buildCards(){
+ buildGoals();
  $('ringCards').innerHTML=cardsHtml(['C1','C2']);$('courseCards').innerHTML=cardsHtml(['RB','WY','YB']);buildSpots();
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{S.loop=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
 }
@@ -2099,7 +2242,7 @@ $('veh').onchange=e=>{S.veh=e.target.value;save();render()};
 $('xmode').onchange=e=>{S.xmode=e.target.value;S.ext=null;save();render()};
 $('usePa').onchange=e=>{S.pa=e.target.checked;save();render()};
 function syncCtl(){
- if(!RT[S.loop])S.loop='C1';S.spots=Array.isArray(S.spots)?S.spots.filter(i=>SPOTS[i]):[];
+ if(!RT[S.loop])S.loop='C1';S.spots=Array.isArray(S.spots)?S.spots.filter(i=>SPOTS[i]):[];syncGoals();
  const gr=groupOf(S.loop);$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===gr));
  $('ringCards').hidden=gr!=='ring';$('courseCards').hidden=gr!=='course';$('spBox').hidden=gr!=='sp';$('dirs').hidden=$('hDirH').hidden=gr==='sp';
  document.querySelectorAll('.card').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.loop));
@@ -2145,7 +2288,7 @@ async function start(saved){
  // a plan handed over from the copy inside Claude (navLink): #go=<json>, read here and wiped from the address bar
  let handoff=false;
  if(location.hash.startsWith('#go=')){
-  try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(o&&o.loop){for(const k of ['loop','spots','dir','veh','xmode','pa','lang'])if(k in o)S[k]=o[k];S.ent=S.ext=null;handoff=true}}catch(e){}
+  try{const o=JSON.parse(decodeURIComponent(location.hash.slice(4)));if(o&&o.loop){for(const k of ['goal','how','loop','spots','dir','veh','xmode','pa','lang'])if(k in o)S[k]=o[k];S.ent=S.ext=null;handoff=true}}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  }
  if(!S.lang){const nl=(navigator.language||'zh').toLowerCase();S.lang=nl.startsWith('ja')?'ja':nl.startsWith('zh')?'zh':'en'}
