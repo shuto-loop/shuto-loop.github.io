@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>首都高环线一圈规划</title>
-<meta name="claude:search" content="东京首都高速绕圈路线规划工具，中文、日本語、English 三语界面：C1 都心环状线、C2 中央环状线，以及 JDM 经典路线（台场彩虹桥环含辰巳PA、湾岸横羽环含大黑PA和鹤见翼桥、横滨湾大桥环）。搜索车站、粘贴坐标或谷歌地图链接、在地图上点选，或用实时定位当起点（不能定位时引导从谷歌地图复制坐标），自动找最近入口、跑一整圈后下高速，估算 ETC 过路费。网页内置导航（不用谷歌地图）：从当前位置走一般道路逐个路口导航到入口匝道，首都高上逐个 JCT 和出口提示靠左靠右，下高速后避开收费路导航回家，语音播报、隧道里按车速推算位置、走错路自动重新规划、模拟跑一遍；在 Claude 里打开时跳到 GitHub Pages 上的网页版导航。也能生成谷歌地图导航和不走收费路的回程链接。高速路牌绿配橙色路线，可缩放路网地图。">
+<meta name="claude:search" content="东京首都高速路线规划工具，中文、日本語、English 三语界面：C1 都心环状线、C2 中央环状线、JDM 经典路线（台场彩虹桥环、湾岸横羽环、横滨湾大桥环），或者勾选想经过的地点（彩虹桥、台场、湾岸线、大黑PA、横滨湾大桥、鹤见翼桥、辰巳PA、芝浦PA、横滨港未来、东京塔、山手隧道、C1 一圈）自动排出最短顺序。去程、途经、回程用不同颜色和方向箭头区分。搜索车站、粘贴坐标或谷歌地图链接、在地图上点选，或用实时定位当起点，自动找最近入口，估算 ETC 过路费。网页内置语音导航：一般道路逐个路口、首都高每个 JCT 和出口，隧道里按车速推算位置，走错自动重新规划，可以模拟跑一遍；在 Claude 里打开时跳到网页版导航。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -12,9 +12,11 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1ec,#0b100e);--panel:light-dark(#fff,#121916);--ink:light-dark(#0f1d16,#e9efea);--mute:light-dark(#55645b,#9aa79f);
 --line:light-dark(#d6dcd3,#25302a);--sign:#00663c;--sign-d:#004d2d;--sign2:light-dark(#e3f1e8,#0e2a1d);--acc:#f2541b;--acc2:light-dark(#fff0e8,#3a1a0e);
---map:light-dark(#e6eae2,#0e1412);--water:light-dark(#8db6d6,#2a5676);--net:light-dark(#b1b8af,#35413b);--loop:light-dark(#4f5e56,#7f8e86);--pa:#1f5fbf}
+--map:light-dark(#e6eae2,#0e1412);--water:light-dark(#8db6d6,#2a5676);--net:light-dark(#b1b8af,#35413b);--loop:light-dark(#4f5e56,#7f8e86);--pa:#1f5fbf;
+--go:light-dark(#1668e3,#3f8cff);--back:light-dark(#a01fc4,#c65bf0);--case:light-dark(#fff,#0b100e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","Noto Sans JP","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 html[lang=ja] body{font-family:"Noto Sans JP","Noto Sans SC","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
@@ -72,7 +74,23 @@ h2:first-child{margin-top:0}
 .msg ol{margin:6px 0 10px;padding-left:22px}
 .msg li{margin:3px 0}
 .gm{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--sign);color:#fff;text-decoration:none;font-weight:700}
+/* route kind tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs button{border:0;background:none;border-radius:9px;min-height:42px;padding:4px 6px;font-size:15px;font-weight:700;color:var(--mute);cursor:pointer;line-height:1.25}
+.tabs button[aria-selected=true]{background:var(--sign);color:#fff}
+/* places to drive through */
+.spots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.spot{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 9px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;min-height:56px;cursor:pointer}
+.spot i{grid-row:span 2;width:26px;height:26px;border-radius:7px;border:2px solid var(--mute);display:grid;place-items:center;font:800 14px/1 Archivo,sans-serif;font-style:normal;color:#fff}
+.spot b{font-size:15px;line-height:1.25}
+.spot small{font-size:12px;line-height:1.3;color:var(--mute)}
+.spot:hover{border-color:var(--sign)}
+.spot[aria-checked=true]{border-color:var(--acc);background:var(--acc2)}
+.spot[aria-checked=true] i{background:var(--acc);border-color:var(--acc)}
+.spbar{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:13.5px;color:var(--mute)}
+.spbar span{flex:1}
 /* route cards */
+.cards[hidden],.dirs[hidden]{display:none!important}
 .cards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .cards.c3{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px 10px;cursor:pointer;min-height:44px}
@@ -102,7 +120,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,.c
 .res{margin-top:24px}
 .board{background:var(--sign);color:#fff;border-radius:14px;padding:4px;box-shadow:0 2px 0 var(--sign-d)}
 .board .in{border:2px solid #fff;border-radius:11px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.25fr) auto minmax(0,1fr);gap:6px;align-items:center}
-.board div>small{display:block;font-size:12px;opacity:.85}
+.board div>small{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.95}
+.board div>small::before{content:"";width:16px;height:5px;border-radius:3px;background:var(--c,#fff);box-shadow:0 0 0 1px #ffffffb0}
 .board div>b{display:block;font-size:17px;line-height:1.25;font-weight:900}
 .board .mid b{font-size:15px}
 .board i{font-style:normal;font-weight:900;font-size:20px;opacity:.9}
@@ -114,9 +133,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,.c
 .stat.fee b{color:var(--acc)}
 ol.steps{list-style:none;margin:6px 0 16px;padding:0}
 ol.steps li{position:relative;padding:0 0 12px 26px;font-size:15px}
-ol.steps li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:3px solid var(--acc)}
-ol.steps li::after{content:"";position:absolute;left:10px;top:21px;bottom:-2px;width:2px;background:var(--line)}
-ol.steps li:first-child::before,ol.steps li:last-child::before{border-color:var(--ink);border-radius:3px}
+ol.steps li{--c:var(--acc)}
+ol.steps li.go1{--c:var(--go)}ol.steps li.bk1{--c:var(--back)}
+ol.steps li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:3px solid var(--c);z-index:1}
+ol.steps li::after{content:"";position:absolute;left:9px;top:18px;bottom:-6px;width:4px;background:var(--c);border-radius:2px}
 ol.steps li:last-child::after{display:none}
 ol.steps small{color:var(--mute);white-space:nowrap}
 .go{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;font-size:17px;line-height:1.3;min-height:54px;padding:8px 14px;border-radius:12px;margin:8px 0}
@@ -125,8 +145,13 @@ ol.steps small{color:var(--mute);white-space:nowrap}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns a,.btns button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line);background:var(--panel);border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer;padding:0 10px;font-size:15px}
 .btns a:hover,.btns button:hover{border-color:var(--sign)}
-details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-summary{cursor:pointer;font-weight:700;min-height:32px}
+details{margin-top:0;border-top:1px solid var(--line);padding:4px 0}
+.dets{margin-top:16px;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;flex:none;width:9px;height:9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px)}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+summary em{font-style:normal;font-weight:500;font-size:14px;color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alt{list-style:none;padding:0;margin:6px 0}
 .alt li{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14.5px}
 .alt li:hover{background:var(--bg)}
@@ -144,6 +169,10 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 body.bmon #bm{opacity:1}
 body.bmon #map .gw{display:none}
 body.bmon #map .gn{opacity:.55}
+.legend{position:absolute;left:12px;top:12px;z-index:5;display:flex;flex-wrap:wrap;gap:4px 14px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;box-shadow:0 2px 8px #0002;max-width:calc(100% - 84px)}
+.legend[hidden]{display:none}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend svg{width:34px;height:12px;flex:none}
 .bmattr{position:absolute;right:6px;bottom:4px;z-index:5;font-size:10px;line-height:1.35;color:var(--mute);background:color-mix(in srgb,var(--panel) 78%,transparent);border-radius:5px;padding:1px 5px;max-width:calc(100% - 12px)}
 .bmattr a,.nvattr a{color:inherit}
 body.bmon .maptip{bottom:26px}
@@ -157,13 +186,24 @@ body.navon .bmattr{display:none}
  .app{grid-template-columns:minmax(0,1fr)}
  .mapwrap{order:-1;position:relative;height:52vh;min-height:340px}
  .ctl{border-right:0;padding-bottom:96px}
- header p{font-size:13px;flex-basis:100%;order:3}
+ header{padding:8px 12px}
+ header .in{flex-wrap:nowrap;gap:10px}
+ header p{display:none}
+ .sign{padding:4px 9px 5px;gap:8px;border-radius:8px}
+ .shields b{font-size:14px;padding:3px 5px 2px}
+ h1{font-size:19px;white-space:nowrap}
+ .lang button{min-height:34px;padding:0 9px;font-size:13px}
+ .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px;scrollbar-width:none}
+ .chips::-webkit-scrollbar{display:none}
+ .chip{flex:none;min-height:38px}
  .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002}
  .dock[hidden]{display:none}
  .dock b{font:800 24px/1 Archivo,"Noto Sans SC",sans-serif;font-stretch:112%;color:var(--acc)}
  .dock small{display:block;font-size:12px;color:var(--mute)}
+ .dock a,.dock button{white-space:nowrap;flex:none}
  .dock a{margin-left:auto;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;display:flex;align-items:center}
 }
+@media(max-width:480px){.shields{display:none}.maptip{display:none}}
 @media(max-width:420px){.board .in{grid-template-columns:minmax(0,1fr);text-align:left}.board i{display:none}.loc{padding:0 11px;gap:5px;font-size:14px}}
 /* in-page navigation */
 .go.two{background:var(--sign)}
@@ -172,7 +212,7 @@ button.go{width:100%;border:0;cursor:pointer;font-family:inherit}
 .sub.orgm{margin-top:18px}
 .dock button{margin-left:auto;background:var(--acc);color:#fff;border:0;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;cursor:pointer}
 body.navon{overflow:hidden}
-body.navon header,body.navon .ctl,body.navon .dock,body.navon .mapbtn,body.navon .maptip{display:none!important}
+body.navon header,body.navon .ctl,body.navon .dock,body.navon .mapbtn,body.navon .maptip,body.navon .legend{display:none!important}
 body.navon .mapwrap{position:fixed;inset:0;height:auto;min-height:0;z-index:50;align-self:stretch;justify-self:stretch}  /* align-self:start would shrink a fixed box to its content */
 body.navon #map{cursor:default}
 #nav{position:fixed;inset:0;z-index:55;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
@@ -234,14 +274,15 @@ body.navon #map{cursor:default}
   <div class="now"><span class="pin" aria-hidden="true"></span><strong id="placeName">—</strong><small id="placeLL"></small><button class="ghost" id="pickBtn" aria-pressed="false" data-t="pick">在地图上点选</button></div>
 
   <h2 data-t="hRoute">路线</h2>
+  <div class="tabs" id="tabs" role="tablist"><button role="tab" data-g="ring" data-t="tabRing">环线</button><button role="tab" data-g="course" data-t="tabCourse">JDM 经典</button><button role="tab" data-g="sp" data-t="tabSp">自选地点</button></div>
   <div class="cards" id="ringCards"></div>
-  <div class="sub" data-t="jdm">JDM 经典路线（也是闭合一圈）</div>
   <div class="cards c3" id="courseCards"></div>
+  <div id="spBox" hidden><div class="sub" data-t="spHint">勾选想经过的地点，顺序自动排成最短</div><div class="spots" id="spots"></div><div class="spbar"><span id="spInfo"></span><button class="ghost" id="spClear" data-t="spClear">清空</button></div></div>
 
-  <h2 data-t="hDir">方向</h2>
+  <h2 data-t="hDir" id="hDirH">方向</h2>
   <div class="dirs" id="dirs">
-   <button class="dir" data-v="ccw" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 16a9 9 0 1 1-3-6.7"/><path d="M23 3.5v6.5h-6.5"/></svg><div><span>内回り</span><small>逆时针</small></div></button>
-   <button class="dir" data-v="cw" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M9 3.5v6.5h6.5"/></svg><div><span>外回り</span><small>顺时针</small></div></button>
+   <button class="dir" data-v="ccw" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M9 3.5v6.5h6.5"/></svg><div><span>内回り</span><small>逆时针</small></div></button>
+   <button class="dir" data-v="cw" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 16a9 9 0 1 1-3-6.7"/><path d="M23 3.5v6.5h-6.5"/></svg><div><span>外回り</span><small>顺时针</small></div></button>
   </div>
   <label class="opt" id="paRow" hidden><input type="checkbox" id="usePa"><span id="paTxt">途中进 PA 停一下</span></label>
   <div class="row2">
@@ -260,6 +301,7 @@ body.navon #map{cursor:default}
    <button id="zfit" aria-label="显示整条路线"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
    <button id="mloc" aria-label="我的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></button>
   </div>
+  <div class="legend" id="legend" hidden></div>
   <div class="maptip" id="maptip">拖动平移，滚轮或双指缩放</div>
   <div class="bmattr" id="bmAttr" hidden></div>
  </section>
@@ -317,7 +359,20 @@ const T={
  locating:['正在定位…','現在地を取得中…','Locating…'],
  pick:['在地图上点选','地図で選ぶ','Pick on map'],
  hRoute:['路线','ルート','Route'],
- jdm:['JDM 经典路线（也是闭合一圈）','JDM定番コース（周回）','JDM classics (closed loops)'],
+ tabRing:['环线','環状線','Rings'],tabCourse:['JDM 经典','JDM定番','JDM classics'],tabSp:['自选地点','地点を選ぶ','Pick places'],
+ spHint:['勾选想经过的地点，顺序自动排成最短','通りたい場所を選ぶと、最短になる順番で回ります','Tick the places to drive through; the order is worked out for the shortest drive'],
+ spClear:['清空','クリア','Clear'],spNone:['勾选至少一个地点，就会规划路线','1か所以上選ぶとルートを作ります','Tick at least one place to plan a route'],
+ spKm:['从上高速到下高速 {k} km，数字是经过的顺序','入口から出口まで{k} km。数字は回る順番','{k} km from entrance to exit; the numbers show the order'],
+ spFar:['这几个地点接不成一条路线，去掉一个再试','この組み合わせではルートを作れません。1つ外してみてください','These places can’t be joined into one route. Untick one and try again'],
+ bVia:['途经','経由','Via'],
+ lgGo:['去程','行き','Outbound'],lgLap:['一圈','一周','The lap'],lgVia:['途经地点','経由区間','Between places'],lgBack:['回程','帰り','Way home'],
+ sp2:['上首都高{v}，到 <b>{p}</b>','首都高に乗り{v}、<b>{p}</b>へ','Get on{v} to <b>{p}</b>'],
+ sp3:['{v}到 <b>{p}</b>','{v}<b>{p}</b>へ','{v}on to <b>{p}</b>'],
+ spVia:['走 {r}，','{r}を通って','{r}, '],
+ spPa:['，可以停车休息','（休憩できます）',', where you can stop'],
+ spGm:['谷歌地图版只保证经过这 {n} 个点，点和点之间的走法由谷歌决定，可能和这里画的不同。手机浏览器打开时谷歌最多认 3 个途经点。','Googleマップ版はこの{n}か所を通ることだけを指定します。間の道はGoogleが決めるので、ここの線と違うことがあります。スマホのブラウザで開くと経由地は3つまでです。','The Google Maps version only fixes these {n} stops; Google picks the roads in between, so it can differ from the line drawn here. Phone browsers keep at most 3 stops.'],
+ gmSec:['用谷歌地图导航','Googleマップでナビ','Navigate with Google Maps'],
+ navMore:['导航怎么工作','ナビについて','How navigation works'],
  hDir:['方向','方向','Direction'],
  veh:['车型（算过路费）','車種（料金計算）','Vehicle (for tolls)'],
  vehN:['普通车','普通車','Standard car'],vehK:['轻自动车・二轮','軽自動車・二輪','Kei car / motorcycle'],
@@ -386,7 +441,7 @@ const T={
  wpNote:['①从手机当前的位置出发，只放了 {n} 个途经点（{p}），让谷歌地图按这个方向跑完一圈。每到一个途经点谷歌地图会提示“已到达”，点「继续」就接着导航，全程只要点 {n} 次；手机浏览器也能直接打开。②是回程，做成“避开收费站”，免得谷歌又让你从旁边的入口上首都高再交一次钱；如果②打开后仍然走首都高，在谷歌地图的路线选项里勾“避开收费站”。','①は現在地から出発し、経由地は{n}か所（{p}）だけです。この向きで一周するようにしています。経由地に着くとGoogleマップが「到着」と表示するので、「続行」をタップすると次へ案内します（全部で{n}回）。スマホのブラウザでもそのまま開けます。②は帰り道で、「有料道路を使わない」設定です。降りたあと近くの入口から首都高に乗り直して料金がもう一度かかるのを防ぐためです。②でも首都高を通る場合は、ルートオプションで「有料道路を使わない」をオンにしてください。','① starts from wherever your phone is and has only {n} stops ({p}) to keep Google Maps going round in this direction. At each stop Google Maps says you have arrived; tap Continue to carry on ({n} taps in all). It opens in phone browsers too. ② is the way home with tolls avoided, so Google doesn’t send you back onto the Shuto from a nearby entrance and charge you again; if ② still uses the Shuto, tick “Avoid tolls” in the route options.'],
  wpLoop:['路线上 {n} 个','ルート上{n}か所','{n} on the loop'],wpPa:['PA {n} 个','PA {n}か所','{n} PA'],
  sep:['、','、',', '],
- paWarn:['大黑PA、辰巳第一PA 这类车聚地点，周末夜里常因车辆聚集被警方临时关闭；大雪预报时大黑PA 也会关闭。PA 是①的一个途经点，关着时谷歌会想绕回去：直接沿主线开过去，在谷歌地图的停靠点列表里删掉这个 PA；或者出发前取消勾选“途中进 PA”。限速照守，别飙车。','大黒PAや辰巳第一PAは、週末の夜に車が集まりすぎると警察の要請で一時閉鎖されることがあります。大雪予報の日も大黒PAは閉鎖されます。PAは①の経由地なので、閉まっているとGoogleが戻ろうとします。本線をそのまま進み、Googleマップの経由地リストからそのPAを削除してください。出発前に「途中でPAに寄る」を外しておくこともできます。制限速度は守りましょう。','Daikoku PA and Tatsumi No.1 PA are often shut by police on weekend nights when too many cars gather, and Daikoku PA also closes when heavy snow is forecast. The PA is one of ①’s stops, so if it’s shut Google will try to bring you back: stay on the main line and remove that stop in Google Maps’ stop list, or untick the PA option before you set off. Keep to the speed limit.'],
+ paWarn:['大黑PA、辰巳第一PA 这类车聚地点，周末夜里常因车太多被警方临时关闭；大雪预报时大黑PA 也会关。关着就别等，沿主线直接开过去。限速照守，别飙车。','大黒PAや辰巳第一PAは、週末の夜に車が集まりすぎると警察の要請で一時閉鎖されることがあります。大雪予報の日も大黒PAは閉鎖されます。閉まっていたら待たずに本線をそのまま進んでください。制限速度は守りましょう。','Daikoku PA and Tatsumi No.1 PA are often shut by police on weekend nights when too many cars gather, and Daikoku PA also closes when heavy snow is forecast. If it’s shut, don’t wait: stay on the main line. Keep to the speed limit.'],
  altIn:['换入口','入口を変える','Other entrances'],altOut:['换出口','出口を変える','Other exits'],
  altInL:['直线 {a} km · 接入 {b} km','直線 {a} km・合流まで {b} km','{a} km away · {b} km to join'],
  altOutL:['¥{y} · 绕完再开 {a} km · 离家 {b} km','¥{y}・一周後 {a} km・家まで {b} km','¥{y} · {a} km after the lap · {b} km from home'],
@@ -428,6 +483,10 @@ const T={
  thenTxt:['接着（再 {d}）：{i}','続いて（さらに{d}）：{i}','Then, {d} later: {i}'],
  ramp:['匝道','ランプ','ramp'],
  ph0:['开往入口','入口へ','To the entrance'],ph2:['回程','帰り道','Way home'],
+ tourProg:['途经 {a} / {b} km','経由 {a} / {b} km','Tour {a} / {b} km'],
+ paTo:['{s}，进 {p}','{s}、{p}へ入る','{s} into {p}'],
+ inPa:['在 {p}。出发时按下一条提示走','{p}で休憩中。出発したら次の案内へ','At {p}. Follow the next instruction when you leave'],
+ saySpot:['{d}后到{p}。','{d}先、{p}です。','{p} in {d}.'],
  lapProg:['一圈 {a} / {b} km','周回 {a} / {b} km','Lap {a} / {b} km'],
  remain:['剩 {k} km · 约 {m} 分','残り {k} km・約{m}分','{k} km · about {m} min left'],
  waitGps:['等待 GPS…','GPSを待っています…','Waiting for GPS…'],
@@ -464,8 +523,8 @@ const T={
  sayOffR:['已经下高速了，接下来开回{h}，约{d}。','首都高を降りました。ここから{h}まで約{d}です。','You’re off the Shuto. {h} is about {d} away.'],
  routing:['正在算一般道路的路线…','一般道のルートを検索中…','Finding the street route…'],
  surfFail:['一般道路的路线没拿到（没网或服务器忙）：先按箭头走，或用谷歌地图','一般道のルートを取得できません（通信状況かサーバー混雑）。矢印の方向へ進むか、Googleマップを使ってください','Couldn’t get the street route (no connection or the server is busy): follow the arrow, or use Google Maps'],
- onShuto:['已经上了首都高，沿橙色路线继续','首都高に乗りました。オレンジのルートに沿って進んでください','You’re on the Shuto: follow the orange route'],
- toRoute:['开到橙色路线上就开始逐个路口提示','オレンジのルートに乗ると交差点ごとに案内します','Get onto the orange route and turn-by-turn starts'],
+ onShuto:['已经上了首都高，沿地图上的路线继续','首都高に乗りました。地図のルートに沿って進んでください','You’re on the Shuto: follow the route on the map'],
+ toRoute:['开到地图上的路线上就开始逐个路口提示','地図のルートに乗ると交差点ごとに案内します','Get onto the route on the map and turn-by-turn starts'],
  attr:['一般道路路线：Valhalla（FOSSGIS）· 地图 © OpenStreetMap 贡献者','一般道のルート：Valhalla（FOSSGIS）・地図 © OpenStreetMap 貢献者','Street routing: Valhalla (FOSSGIS) · map © OpenStreetMap contributors'],
  fixMap:['报告地图错误','地図の誤りを報告','Report a map error'],
  bmA:['底图','背景地図','Basemap'],
@@ -478,6 +537,7 @@ const RT={
  RB:{n:['台场・彩虹桥','台場・レインボーブリッジ','Daiba & Rainbow Bridge'],s:['C1＋彩虹桥＋湾岸＋9号，','C1＋レインボーブリッジ＋湾岸＋9号・','C1, Rainbow Br., Bayshore, Rte 9; ']},
  WY:{n:['湾岸・横羽','湾岸・横羽','Bayshore & Yokohane'],s:['鹤见翼桥＋大黑PA，','つばさ橋＋大黒PA・','Tsubasa Br. and Daikoku PA; ']},
  YB:{n:['横滨湾大桥','横浜ベイブリッジ','Yokohama Bay Bridge'],s:['大黑PA＋狩场线，','大黒PA＋狩場線・','Daikoku PA and Kariba; ']},
+ SP:{n:['自选地点','選んだ地点','Your places'],s:['','','']},
 };
 const LONG={
  C1:['C1 都心環状線','C1 都心環状線','C1 Inner Circular Route'],
@@ -491,6 +551,23 @@ const HINT={
  WY:{cw:['湾岸西行→翼桥→大黑PA→横羽','湾岸西行き→つばさ橋→大黒PA→横羽','Bayshore west → Tsubasa Br. → Daikoku PA → Yokohane'],ccw:['横羽→大黑PA→翼桥→湾岸东行','横羽→大黒PA→つばさ橋→湾岸東行き','Yokohane → Daikoku PA → Tsubasa Br. → Bayshore east']},
  YB:{cw:['大黑PA→湾岸大桥→狩场→横羽','大黒PA→ベイブリッジ→狩場→横羽','Daikoku PA → Bay Bridge → Kariba → Yokohane'],ccw:['横羽→狩场→湾岸大桥→大黑PA','横羽→狩場→ベイブリッジ→大黒PA','Yokohane → Kariba → Bay Bridge → Daikoku PA']},
 };
+// places for "pick places": pts = [road, lat, lon] to be driven past, in this order or the other way round;
+// one = only the carriageway nearest the point (a PA that serves one direction), hub = 大黒PA, which can be left any way
+const SPOTS={
+ RAIN:{n:['彩虹桥','レインボーブリッジ','Rainbow Bridge'],s:['11号台场线','11号台場線','Rte 11'],pts:[['台場線',35.6365,139.7633]]},
+ DAIBA:{n:['台场','お台場','Odaiba'],s:['11号台场线','11号台場線','Rte 11'],pts:[['台場線',35.63215,139.78045]]},
+ WANGAN:{n:['湾岸线','湾岸線','Bayshore Route'],s:['东京港隧道－羽田机场','東京港トンネル－羽田空港','Tokyo Port Tunnel to Haneda'],pts:[['湾岸線',35.6178,139.7637],['湾岸線',35.56885,139.76075]]},
+ DAIKOKU:{n:['大黑PA','大黒PA','Daikoku PA'],s:['进PA停车，出来可任意方向','どの方面へも出られる','stop; leave in any direction'],hub:[35.4617766,139.6803355],g:'大黒PA',pa:1},
+ BAYB:{n:['横滨湾大桥','横浜ベイブリッジ','Yokohama Bay Bridge'],s:['湾岸线','湾岸線','Bayshore Route'],pts:[['湾岸線',35.4547,139.6739]]},
+ TSUBASA:{n:['鹤见翼桥','鶴見つばさ橋','Tsurumi Tsubasa Bridge'],s:['湾岸线','湾岸線','Bayshore Route'],pts:[['湾岸線',35.4790,139.7020]]},
+ TATSUMI:{n:['辰巳第一PA','辰巳第一PA','Tatsumi No.1 PA'],s:['9号上行，看湾岸夜景','9号上り・夜景','Rte 9 inbound'],pts:[['深川線',35.6434031,139.8100588]],one:1,g:'辰巳第一PA',pa:1},
+ SHIBAURA:{n:['芝浦PA','芝浦PA','Shibaura PA'],s:['过彩虹桥后上行','レインボーブリッジの先・上り','inbound, after the bridge'],pts:[['',35.6439428,139.7575705]],one:1,g:'芝浦PA',pa:1},
+ MM:{n:['横滨港未来','みなとみらい','Minatomirai'],s:['K1 横羽线','K1 横羽線','K1 Yokohane'],pts:[['横羽線',35.4585,139.6262]]},
+ TOWER:{n:['东京塔','東京タワー','Tokyo Tower'],s:['C1 芝公园－饭仓','C1 芝公園－飯倉','C1, Shibakoen to Iikura'],pts:[['都心環状線',35.6557,139.7440]]},
+ YAMATE:{n:['山手隧道','山手トンネル','Yamate Tunnel'],s:['C2，18 km 长隧道','C2・約18 km','C2, 18 km long'],pts:[['中央環状線',35.6640,139.6880]]},
+ C1LAP:{n:['C1 绕一圈','C1を一周','A lap of C1'],s:['都心环状线 14 km','都心環状線 14 km','Inner Circular, 14 km'],lap:'C1',cov:['TOWER']},
+};
+const spotN=id=>SPOTS[id].n[LI];
 const PANAME={'辰巳第一PA':['辰巳第一PA','辰巳第一PA','Tatsumi No.1 PA'],'芝浦PA':['芝浦PA','芝浦PA','Shibaura PA'],'大黒PA':['大黑PA','大黒PA','Daikoku PA']};
 const PAQ={'辰巳第一PA':'辰巳第一パーキングエリア','芝浦PA':'芝浦パーキングエリア','大黒PA':'大黒パーキングエリア'};
 // ramp names in rōmaji for the English page (OSM's name:en is patchy and sometimes wrong)
@@ -498,18 +575,18 @@ const ROMA={'さいたま見沼':'Saitama-Minuma','みなとみらい':'Minatomi
 // expressway names in English (keys: OSM name without the 首都高速 prefix)
 const RNAME={'都心環状線':'C1 Inner Circular','中央環状線':'C2 Central Circular','湾岸線':'Bayshore Route','湾岸分岐線':'Bayshore branch','1号上野線':'Rte 1 Ueno','1号羽田線':'Rte 1 Haneda','1号':'Rte 1','2号目黒線':'Rte 2 Meguro','3号渋谷線':'Rte 3 Shibuya','4号新宿線':'Rte 4 Shinjuku','5号池袋線':'Rte 5 Ikebukuro','6号向島線':'Rte 6 Mukojima','6号三郷線':'Rte 6 Misato','7号小松川線':'Rte 7 Komatsugawa','9号深川線':'Rte 9 Fukagawa','10号晴海線':'Rte 10 Harumi','11号台場線':'Rte 11 Daiba','川口線':'S1 Kawaguchi','埼玉大宮線':'S2 Saitama-Omiya','埼玉新都心線':'S5 Saitama-Shintoshin','神奈川1号横羽線':'K1 Yokohane','神奈川１号横羽線':'K1 Yokohane','神奈川2号三ツ沢線':'K2 Mitsuzawa','神奈川3号狩場線':'K3 Kariba','神奈川5号大黒線':'K5 Daikoku','神奈川6号川崎線':'K6 Kawasaki','神奈川7号横浜北線':'K7 Yokohama-hokusen','神奈川7号横浜北西線':'K7 Yokohama-hokuseisen'};
 const rampName=n=>{if(LI!==2)return n;const m=n.match(/^(.*?)(入口|出口)$/);if(!m)return n;const r=ROMA[m[1]];return r?r+(m[2]==='入口'?' entrance':' exit'):n};
-const paName=p=>(PANAME[p]||[p,p,p])[LI];
+const paName=p=>SPOTS[p]?spotN(p):(PANAME[p]||[p,p,p])[LI];
 const roadName=s=>LI===2?(RNAME[s]||s):s;
 const loopName=k=>RT[k].n[LI];
 const dirName=(loop,dir)=>COURSE(loop)?t(dir):t(dir==='ccw'?'dirCcw':'dirCw');
-const dirHint=(loop,dir)=>COURSE(loop)?HINT[loop][dir][LI]:t(dir);
+const dirHint=(loop,dir)=>HINT[loop]?HINT[loop][dir][LI]:t(dir);
 // direction inside step 2: zh "逆时针（…）", ja "反時計回り：…" (the step already has brackets), en "anticlockwise: …"
 const dirLabel=(loop,dir)=>{const r=t(dir==='ccw'?'dirCcw':'dirCw'),c=t(dir);
  if(COURSE(loop)){const h=HINT[loop][dir][LI];return LI===0?c+'（'+h+'）':LI===1?c+'：'+h:c.toLowerCase()+': '+h}
  return LI===0?r+'（'+c+'）':LI===1?r+'・'+c:r.toLowerCase()+' ('+c.toLowerCase()+')'};
 
 let D,N,E,OUT,LOOPS,ST;
-const S={place:null,loop:'C1',dir:'ccw',veh:'n',xmode:'best',pa:true,ent:null,ext:null,lang:null,voice:true};
+const S={place:null,loop:'C1',spots:['RAIN','DAIKOKU'],dir:'ccw',veh:'n',xmode:'best',pa:true,ent:null,ext:null,lang:null,voice:true};
 let pick=false,cur=null,view=null,locBusy=false;
 let NV=null;                                          // navigation state while guiding (see "in-page navigation")
 
@@ -525,7 +602,7 @@ function prep(){
   L.e.forEach((ei,i)=>{s.set(E[ei].f,acc);at.set(E[ei].f,i);acc+=E[ei].len});
   LOOPS[k]={e:L.e,len:acc,s,at,wp:L.wp,pa:L.pa||[],set:new Set(at.keys())};
  }
- ringInit();
+ ringInit();spotInit();
  ST=D.stations.map(([n,la,lo,zh,en,kana])=>({n,p:[la,lo],zh,en,kana,key:(n+'|'+zh+'|'+en+'|'+kana).toLowerCase()}));
 }
 const stOf=n=>ST&&ST.find(s=>s.n===n);
@@ -547,8 +624,87 @@ const closedEnt=(n,lk)=>D.closed.entry.some(([a,b])=>a===n&&(!b||b===lk));
 const closedExt=(n,lk)=>D.closed.exit.some(([a,b])=>a===n&&(!b||b===lk));
 const names=list=>{const o=[];for(const ei of list){const e=E[ei];if(e.link||!e.nm)continue;const s=roadName(e.nm.replace(/^首都高速(道路)?/,''));if(o[o.length-1]!==s)o.push(s)}return o};
 
+/* ---------- pick places: shortest drive through all of them ---------- */
+// Every place becomes one or more candidates {a,b,E,len}: enter at node a, leave at node b, having driven edges E.
+// Order and carriageways come from a subset DP over them; all shortest paths on this small graph are cached.
+const DJ=new Map();
+const dj=v=>{let r=DJ.get(v);if(!r)DJ.set(v,r=dijkstra(v,null,1e12));return r};
+let SPC={};
+function edgeNear(e,la,lo){const [x,y]=PX(la,lo);let a=PX(e.pts[0][0],e.pts[0][1]),b=[1e9,0],s=0;
+ for(let i=1;i<e.pts.length;i++){const c=PX(e.pts[i][0],e.pts[i][1]),[f,d]=proj(x,y,a[0],a[1],c[0],c[1]),l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(d<b[0])b=[d,s+l*f];s+=l;a=c}
+ return b}
+function spotInit(){
+ SPC={};DJ.clear();const IN=N.map(()=>0);E.forEach(e=>IN[e.t]++);
+ const at=(road,la,lo,one)=>{const r=[];E.forEach((e,i)=>{if(!e.nm.includes(road)||e.link&&!one)return;const [d,s]=edgeNear(e,la,lo);if(d<900)r.push([d,i,s])});
+  r.sort((a,b)=>a[0]-b[0]);if(one)return r.slice(0,1);const o=[];
+  for(const x of r){if(x[0]>r[0][0]+60)break;const e=E[x[1]],dir=brgAt(e,x[2]);if(!o.some(y=>Math.abs(adiff(dir,y[3]))<90))o.push([...x,dir])}return o};
+ for(const [id,p] of Object.entries(SPOTS)){
+  let c=[];
+  if(p.hub){                                          // ramps that end in the PA -> ramps that start there
+   const inn=[],out=[];N.forEach((n,i)=>{if(dist(n,p.hub)<300){if(!OUT[i].length&&IN[i])inn.push(i);if(!IN[i]&&OUT[i].length)out.push(i)}});
+   for(const a of inn)for(const b of out){const len=Math.max(200,dist(N[a],N[b])+150);
+    E.push({f:a,t:b,len,nm:'',link:1,tun:0,pts:[N[a],p.hub,N[b]],pa:id});c.push({a,b,E:[E.length-1],len,at:E.length-1})}
+  }else if(p.lap){
+   for(const dir of ['ccw','cw']){const L=LOOPS[p.lap+'_'+dir];if(!L)continue;
+    L.e.forEach((ei,k)=>{const v=E[ei].f;if(!E.some(e=>e.t===v&&!L.e.includes(E.indexOf(e))))return;
+     const es=L.e.slice(k).concat(L.e.slice(0,k));c.push({a:v,b:v,E:es,len:L.len,at:es[es.length>>1]})})}
+  }else if(p.pts.length===1){const [r,la,lo]=p.pts[0];for(const [,i,s] of at(r,la,lo,p.one))c.push({a:E[i].f,b:E[i].t,E:[i],len:E[i].len,at:i,s})}
+  else{const A=at(...p.pts[0]),B=at(...p.pts[1]);
+   for(const [P,Q] of [[A,B],[B,A]])for(const [,x] of P)for(const [,y] of Q){const r=dj(E[x].t),m=r.dist[E[y].f];
+    if(m<1.6*dist(p.pts[0].slice(1),p.pts[1].slice(1)))c.push({a:E[x].f,b:E[y].t,E:[x,...back(r.pe,E[x].t,E[y].f),y],len:E[x].len+m+E[y].len,at:x})}}
+  SPC[id]=c;
+ }
+}
+const brgAt=(e,s)=>{const a=along(e,Math.max(0,s-20)),b=along(e,s+20);return brg({x:a[0],y:a[1]},{x:b[0],y:b[1]})};
+function planSpots(){
+ const H=[S.place.lat,S.place.lon];let ids=S.spots.filter(i=>SPOTS[i]);
+ for(const i of [...ids])for(const c of SPOTS[i].cov||[])ids=ids.filter(x=>x!==c);
+ if(!ids.length||ids.some(i=>!SPC[i].length))return null;
+ const C=[],own=[];ids.forEach((id,k)=>SPC[id].forEach(c=>{C.push({...c,id});own.push(k)}));
+ const n=ids.length,m=C.length,full=(1<<n)-1,W=C.map(a=>{const r=dj(a.b);return C.map(b=>r.dist[b.a])});
+ const bad=(l,x)=>D.closed[l].some(([a])=>a===x)||/^大黒(入口|出口)$/.test(x);
+ const seenE=new Set(),ents=[];
+ for(const c of D.entries.map((e,i)=>({i,e,ds:dist(H,e.p)})).filter(c=>!bad('entry',c.e.n)).sort((a,b)=>a.ds-b.ds)){
+  if(ents.length>=7||(ents.length>=4&&c.ds>ents[0].ds*1.8+3000))break;if(seenE.has(c.e.n))continue;seenE.add(c.e.n);ents.push(c)}
+ // cheapest way (metres) through every subset ending at each candidate, for each entrance
+ const outX=D.exits.map((x,i)=>({i,x,ds:dist(x.p,H)})).filter(o=>!bad('exit',o.x.n));
+ const plans=[];
+ for(const c of ents){
+  const r0=dj(c.e.v),best=new Float64Array((full+1)*m).fill(Infinity),prev=new Int32Array((full+1)*m).fill(-1);
+  for(let j=0;j<m;j++)best[(1<<own[j])*m+j]=r0.dist[C[j].a]+C[j].len;
+  for(let M=1;M<=full;M++)for(let j=0;j<m;j++){const d=best[M*m+j];if(d===Infinity)continue;
+   for(let k=0;k<m;k++){if(M>>own[k]&1)continue;const M2=M|1<<own[k],v=d+W[j][k]+C[k].len;if(v<best[M2*m+k]){best[M2*m+k]=v;prev[M2*m+k]=j}}}
+  let top=null;
+  for(let j=0;j<m;j++){const d=best[full*m+j];if(d===Infinity)continue;const r=dj(C[j].b),xs=[];
+   for(const o of outX){const a=r.dist[o.x.v];if(!isFinite(a))continue;const td=Math.min(r0.dist[o.x.v],d+a),y=toll(td,S.veh),tt=a/EXP+DETOUR*o.ds/SURF;
+    xs.push({...o,after:a,src:0,td,y,score:S.xmode==='first'?a:y+tt/60*YEN_PER_MIN})}
+   if(!xs.length)continue;xs.sort((p,q)=>p.score-q.score);
+   const sc=(d/EXP+DETOUR*c.ds/SURF)/60*YEN_PER_MIN+xs[0].score;if(!top||sc<top.sc)top={sc,j,d,xs}}
+  if(!top)continue;
+  const seq=[];let M=full,j=top.j;while(j>=0){seq.unshift(j);const p=prev[M*m+j];M^=1<<own[j];j=p}
+  plans.push({c,...top,seq});
+ }
+ if(!plans.length)return null;
+ plans.sort((a,b)=>a.sc-b.sc);
+ const P=plans.find(p=>p.c.i===S.ent)||plans[0],r0=dj(P.c.e.v),q=P.seq.map(j=>C[j]);
+ const loopE=[],stops=[];
+ q.forEach((c,i)=>{const pre=loopE.length;let via=[];if(i){via=back(dj(q[i-1].b).pe,q[i-1].b,c.a);loopE.push(...via)}loopE.push(...c.E);
+  stops.push({id:c.id,at:c.at,s:c.s,via,len:loopE.slice(pre).reduce((a,e)=>a+E[e].len,0)})});
+ const fin=x=>({...x,apE:back(x.r.pe,x.e.v,x.first),ap:x.r.dist[x.first]});
+ const en=fin({...P.c,r:r0,first:q[0].a});en.J=q[0].a;
+ const elist=plans.slice(0,5).map(p=>p===P?en:{...p.c,ap:dj(p.c.e.v).dist[C[p.seq[0]].a]});
+ const seen=new Set(),xs=P.xs.filter(o=>!seen.has(o.x.n)&&seen.add(o.x.n)).slice(0,5),ex=xs.find(o=>o.i===S.ext)||xs[0];
+ const last=q[q.length-1].b;ex.E=back(dj(last).pe,last,ex.x.v);for(const o of xs)o.drive=o.after;
+ const len=loopE.reduce((a,e)=>a+E[e].len,0);
+ const where=st=>{const p=SPOTS[st.id];return p.hub||(p.pts?p.pts[0].slice(1):null)||(()=>{const e=E[st.at];return e.pts[e.pts.length>>1]})()};
+ const pas=stops.filter(st=>!SPOTS[st.id].lap).map(st=>[st.id,...where(st),0,st.at]);
+ return{sp:true,lk:'SP',L:{len,pa:[]},H,en,elist,ex,xs,loopE,pas,stops,cut:0,cutOpt:false,
+  wps:stops.map(st=>({p:where(st),g:SPOTS[st.id].g?PAQ[SPOTS[st.id].g]:null,k:SPOTS[st.id].pa?'pa':'spot',n:st.id}))};
+}
+
 /* ---------- planning ---------- */
 function plan(){
+ if(S.loop==='SP')return planSpots();
  const lk=S.loop+'_'+S.dir,L=LOOPS[lk],H=[S.place.lat,S.place.lon];
  let cands=D.entries.map((e,i)=>({i,e,ds:dist(H,e.p)})).filter(c=>!closedEnt(c.e.n,lk)).sort((a,b)=>a.ds-b.ds);
  const ents=[];
@@ -671,7 +827,8 @@ function render(){
  if(!D||!S.place)return;
  const res=$('res');
  cur=plan();
- if(!cur){res.innerHTML=`<div class="warn">${esc(t('notFound'))}</div>`;$('dock').hidden=true;drawRoute();return}
+ if(S.loop==='SP')syncSpots();
+ if(!cur){res.innerHTML=`<div class="warn">${esc(t(S.loop!=='SP'?'notFound':S.spots.length?'spFar':'spNone'))}</div>`;$('dock').hidden=true;drawRoute();return}
  const {L,H,en,ex,elist,xs,wps,pas,cut,cutOpt}=cur;
  const lp=L.len-cut,total=en.ap+L.len+ex.after,course=COURSE(S.loop);
  const minutes=Math.round((DETOUR*en.ds/SURF+total/EXP+DETOUR*ex.ds/SURF)/60);
@@ -685,41 +842,46 @@ function render(){
  const parts=[t('wpLoop',{n:nLoop})];if(nPa)parts.push(t('wpPa',{n:nPa}));
  const s3=(cut?(cutOpt?t('s3opt',{k:km(cut)}):t('s3cut',{k:km(cut)})):t(course?'s3course':'s3ring'))+(pas.length?t('paStop',{p:esc(pas.map(p=>paName(p[0])).join(t('sep')))}):'');
  const s4=t('s4',{c:cut?t('home4'):t('cont'),v:exN.length?t('via4',{r:esc(exN.join(sep))}):'',k:km(Math.max(0,ex.after+cut)),x:esc(outN)});
- const lapTxt=course?loopName(S.loop):S.loop+' '+dirName(S.loop,S.dir);
+ const lapTxt=cur.sp?cur.stops.map(st=>spotN(st.id)).join(LI===2?' → ':' → '):course?loopName(S.loop):S.loop+' '+dirName(S.loop,S.dir);
+ const via=es=>{const n=names(es);return n.length?esc(n.slice(0,4).join(sep)+(n.length>4?'…':'')):''};
+ const paT=st=>SPOTS[st.id].pa?esc(t('spPa')):'';
+ const mids=cur.sp?[`<li class="go1">${t('sp2',{v:via(en.apE)?t('via2',{r:via(en.apE)}):'',p:esc(spotN(cur.stops[0].id))})}${paT(cur.stops[0])} <small>${km(en.ap)} km</small></li>`,
+  ...cur.stops.slice(1).map(st=>`<li>${t('sp3',{v:via(st.via)?t('spVia',{r:via(st.via)}):'',p:esc(spotN(st.id))})}${paT(st)} <small>${km(st.len)} km</small></li>`)].join('')
+  :`<li class="go1">${t('s2',{v:apN.length?esc(t('via2',{r:apN.join(sep)})):'',l:esc(LONG[S.loop][LI]),d:esc(dirLabel(S.loop,S.dir))})} <small>${km(en.ap)} km</small></li><li>${s3} <small>${km(lp)} km</small></li>`;
+ const det=(k,cu,body)=>`<details><summary>${esc(t(k))}${cu?`<em>${esc(cu)}</em>`:''}</summary>${body}</details>`;
  res.innerHTML=`
  <div class="board"><div class="in">
-  <div><small>${esc(t('bIn'))}</small><b>${esc(inN)}</b></div><i aria-hidden="true">→</i>
-  <div class="mid"><small>${esc(t('bLoop'))}</small><b>${esc(lapTxt)}</b></div><i aria-hidden="true">→</i>
-  <div><small>${esc(t('bOut'))}</small><b>${esc(outN)}</b></div>
+  <div><small style="--c:var(--go)">${esc(t('bIn'))}</small><b>${esc(inN)}</b></div><i aria-hidden="true">→</i>
+  <div class="mid"><small style="--c:var(--acc)">${esc(t(cur.sp?'bVia':'bLoop'))}</small><b>${esc(lapTxt)}</b></div><i aria-hidden="true">→</i>
+  <div><small style="--c:var(--back)">${esc(t('bOut'))}</small><b>${esc(outN)}</b></div>
  </div></div>
  <div class="stats">
   <div class="stat fee"><b>¥${ex.y.toLocaleString()}</b><span>${esc(t('fee'))}</span></div>
   <div class="stat"><b>${km(total)}</b><span>${esc(t('dist'))}</span></div>
   <div class="stat"><b>${minutes}</b><span>${esc(t('mins'))}</span></div>
  </div>
- <ol class="steps">
-  <li>${t('s1',{h:esc(home),i:esc(inN)})} <small>${esc(t('line',{k:km(en.ds)}))}</small></li>
-  <li>${t('s2',{v:apN.length?esc(t('via2',{r:apN.join(sep)})):'',l:esc(LONG[S.loop][LI]),d:esc(dirLabel(S.loop,S.dir))})} <small>${km(en.ap)} km</small></li>
-  <li>${s3} <small>${km(lp)} km</small></li>
-  <li>${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>
-  <li>${esc(t('s5',{h:home}))} <small>${esc(t('line',{k:km(ex.ds)}))}</small></li>
- </ol>
- ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('navOpen'))}</a>`:''}
+ ${ok?`<button class="go" id="navBtn">${esc(t('navGo'))}</button>`:NAV_URL?`<a class="go" href="${esc(navLink())}" target="_blank" rel="noopener">${esc(t('navOpen'))}</a><p class="note">${esc(t('navOpenNote'))}</p>`:''}
  <div class="btns"><button id="simBtn">${esc(t('sim'))}</button></div>
- <p class="note">${esc(t(ok?'navNote':NAV_URL?'navOpenNote':'navNo'))}</p>
- <div class="sub orgm">${esc(t('orGM'))}</div>
- <a class="go two" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('nav1',{x:outN}))}</a>
+ <ol class="steps">
+  <li class="go1">${t('s1',{h:esc(home),i:esc(inN)})} <small>${esc(t('line',{k:km(en.ds)}))}</small></li>
+  ${mids}
+  <li class="bk1">${s4} <small>${esc(t('tollKm',{k:km(ex.td)}))}</small></li>
+  <li class="bk1">${esc(t('s5',{h:home}))} <small>${esc(t('line',{k:km(ex.ds)}))}</small></li>
+ </ol>
+ ${course&&(cur.sp?cur.stops.some(st=>SPOTS[st.id].pa):true)?`<p class="warn">${esc(t('paWarn'))}</p>`:''}
+ <div class="dets">
+ ${det('altIn',inN,`<ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t('altInL',{a:km(c.ds),b:km(c.ap)}))}</span></li>`).join('')}</ul>`)}
+ ${det('altOut',outN,`<ul class="alt">${xs.map(q=>`<li data-ext="${q.i}" aria-current="${q===ex}"><span>${esc(rampName(q.x.n))}</span><span>${esc(t('altOutL',{y:q.y.toLocaleString(),a:km(q.drive),b:km(q.ds)}))}</span></li>`).join('')}</ul>`)}
+ ${det('gmSec','',`<a class="go two" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('nav1',{x:outN}))}</a>
  <a class="go three" href="${esc(bk)}" target="_blank" rel="noopener">${esc(t('nav2',{h:home}))}</a>
  <div class="btns"><a href="${esc(prev)}" target="_blank" rel="noopener">${esc(t('preview'))}</a><button id="copyBtn">${esc(t('copy'))}</button></div>
- <p class="note">${esc(t('wpNote',{n:wps.length,p:parts.join(t('sep'))}))}</p>
- ${course?`<p class="warn">${esc(t('paWarn'))}</p>`:''}
- <details open><summary>${esc(t('altIn'))}</summary><ul class="alt">${elist.map(c=>`<li data-ent="${c.i}" aria-current="${c===en}"><span>${esc(rampName(c.e.n))}</span><span>${esc(t('altInL',{a:km(c.ds),b:km(c.ap)}))}</span></li>`).join('')}</ul></details>
- <details open><summary>${esc(t('altOut'))}</summary><ul class="alt">${xs.map(q=>`<li data-ext="${q.i}" aria-current="${q===ex}"><span>${esc(rampName(q.x.n))}</span><span>${esc(t('altOutL',{y:q.y.toLocaleString(),a:km(q.drive),b:km(q.ds)}))}</span></li>`).join('')}</ul></details>
- <details><summary>${esc(t('info'))}</summary><div class="note">
+ <p class="note">${esc(cur.sp?t('spGm',{n:wps.length}):t('wpNote',{n:wps.length,p:parts.join(t('sep'))}))}</p>`)}
+ ${ok||!NAV_URL?det('navMore','',`<p class="note">${esc(t(ok?'navNote':'navNo'))}</p>`):''}
+ ${det('info','',`<div class="note">
   <p>${esc(t('i1'))}</p><p>${t('i2')}</p><p>${esc(t('i3'))}</p>
   <p>${t('i4',{d:esc(D.built),a:`<a href="https://www.shutoko.jp/traffic/" target="_blank" rel="noopener">${esc(t('i4a'))}</a>`})}</p>
   <p>${esc(t('attr'))} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(t('fixMap'))}</a></p>
-  <p>${esc(t('i5'))}</p></div></details>`;
+  <p>${esc(t('i5'))}</p></div>`)}</div>`;
  res.querySelectorAll('[data-ent]').forEach(li=>li.onclick=()=>{S.ent=+li.dataset.ent;S.ext=null;save();render();fit()});
  res.querySelectorAll('[data-ext]').forEach(li=>li.onclick=()=>{S.ext=+li.dataset.ext;save();render()});
  $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast(t('copied'))}catch(e){toast(t('copyFail'))}};
@@ -755,19 +917,85 @@ function marker(p,label,cls){
  if(cls==='home'){mk('rect',{x:-9,y:-9,width:18,height:18,rx:4,fill:'var(--ink)',stroke:'var(--map)','stroke-width':2.5},g)}
  else if(cls==='gps'){mk('circle',{r:9,fill:'#1a73e8',stroke:'#fff','stroke-width':3},g)}
  else if(cls==='pa'){mk('rect',{x:-8,y:-8,width:16,height:16,rx:3,fill:'var(--pa)',stroke:'#fff','stroke-width':2},g);mk('text',{x:0,y:4.5,'font-size':11,'text-anchor':'middle','font-weight':800,fill:'#fff',style:'stroke-width:0'},g).textContent='P'}
- else if(cls==='wp'){mk('circle',{r:7,fill:'var(--panel)',stroke:'var(--acc)','stroke-width':2.5},g);mk('text',{x:0,y:4,'font-size':10,'text-anchor':'middle','font-weight':700,fill:'var(--acc)',style:'stroke-width:0'},g).textContent=label;label=''}
- else mk('circle',{r:8,fill:cls==='in'?'var(--sign)':'var(--acc)',stroke:'#fff','stroke-width':2.5},g);
- if(label)mk('text',{x:13,y:5,'font-size':14,'font-weight':700,fill:'var(--ink)'},g).textContent=label;
+ else if(cls==='spot'){mk('circle',{r:11,fill:'var(--acc)',stroke:'#fff','stroke-width':2.5},g);mk('text',{class:'no',x:0,y:4.6,'font-size':13,'text-anchor':'middle','font-weight':800,fill:'#fff',style:'stroke-width:0'},g)}
+ else{mk('circle',{r:9.5,fill:cls==='in'?'var(--go)':'var(--back)',stroke:'#fff','stroke-width':2.5},g);      // on = arrow up the ramp, off = arrow down
+  mk('path',{d:cls==='in'?'M0 4.5V-4.5M-3.8 -.8L0 -4.6L3.8 -.8':'M0 -4.5V4.5M-3.8 .8L0 4.6L3.8 .8',fill:'none',stroke:'#fff','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round'},g)}
+ if(label){const e=mk('text',{x:15,y:5,'font-size':14,'font-weight':700,fill:'var(--ink)',class:'lb'},g);e.textContent=label;g.dataset.w=Math.round([...label].reduce((n,c)=>n+(c>'\u2e80'?14.2:8),0))}
+ g.dataset.p={home:0,gps:0,spot:1,in:2,out:3,pa:4}[cls]??5;
  return g;
 }
-function arrows(L,loopE){
- // small arrowheads along the loop showing direction
- const pts=[];for(const ei of loopE)for(const p of E[ei].pts)pts.push(PX(p[0],p[1]));
- let acc=0,next=L.len/16;const out=[];
- for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  while(acc+d>=next&&d>0){const tt=(next-acc)/d;out.push([a[0]+tt*(b[0]-a[0]),a[1]+tt*(b[1]-a[1]),Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]);next+=L.len/8}
-  acc+=d}
- for(const [x,y,ang] of out){const g=mk('g',{'data-x':x,'data-y':y,'data-r':ang,class:'mk'},gMark);mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',fill:'var(--acc)',stroke:'var(--map)','stroke-width':1.5},g)}
+// marker names: right of the marker, else left, below or above, else not shown at this zoom
+let lbK='';
+function labelSync(k,rot){
+ const key=k.toPrecision(3)+'|'+Math.round(rot/6)+'|'+gMark.childElementCount;if(key===lbK)return;lbK=key;
+ const M=[...gMark.querySelectorAll('g[data-p]')].sort((a,b)=>a.dataset.p-b.dataset.p),a=-rot*Math.PI/180,c=Math.cos(a)/k,s=Math.sin(a)/k;
+ const at=M.map(g=>[g.dataset.x*c-g.dataset.y*s,g.dataset.x*s+g.dataset.y*c]),box=at.map(([x,y])=>[x-10,y-10,x+10,y+10]);
+ M.forEach((g,i)=>{const e=g.querySelector('.lb');if(!e)return;const w=+g.dataset.w,[x,y]=at[i];
+  const hit=r=>box.some((b,j)=>j!==i&&r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]);
+  const opt=[[15,5,'start',[x+13,y-9,x+17+w,y+9]],[-15,5,'end',[x-17-w,y-9,x-13,y+9]],[0,27,'middle',[x-w/2,y+13,x+w/2,y+31]],[0,-17,'middle',[x-w/2,y-31,x+w/2,y-13]]].find(o=>!hit(o[3]));
+  e.style.display=opt?'':'none';if(opt){e.setAttribute('x',opt[0]);e.setAttribute('y',opt[1]);e.setAttribute('text-anchor',opt[2]);box.push(opt[3])}});
+}
+/* Route lines: one colour per leg (blue out, orange the drive itself, purple back) with arrows along them.
+   Each line is moved a few pixels to the left of its direction, the side it is driven on in Japan, so the way out and
+   the way back on the same road lie side by side; close up the carriageways are apart anyway and the shift fades out. */
+const COL={go:'var(--go)',lap:'var(--acc)',back:'var(--back)'};
+let LG=[],lgK=0,lgC=[0,0,0],gCase,gLine,gChev;
+function legReset(){gRoute.innerHTML='';LG=[];lgK=0;gCase=mk('g',{},gRoute);gLine=mk('g',{},gRoute);gChev=mk('g',{},gRoute)}
+function ptsOf(eids){const P=[];let s=0;
+ for(const ei of eids)for(const p of E[ei].pts){const q=PX(p[0],p[1]),a=P[P.length-1];if(a){const d=Math.hypot(q[0]-a.x,q[1]-a.y);if(d<.5)continue;s+=d}P.push({x:q[0],y:q[1],s})}
+ return P}
+function leg(P,kind,o={}){
+ if(!P||P.length<2)return null;
+ const w=o.w||6,ln={fill:'none','vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'};
+ const L={P,w,surf:!!o.surf,s0:0,c:mk('path',{...ln,stroke:'var(--case)','stroke-width':w+3},gCase)};
+ if(o.base)L.b=mk('path',{...ln,stroke:'var(--loop)','stroke-opacity':.55,'stroke-width':w-1},gLine);
+ L.l=mk('path',{...ln,stroke:COL[kind],'stroke-width':w},gLine);
+ L.a=mk('path',{...ln,stroke:'#fff','stroke-width':w>6?2.2:1.9},gChev);
+ LG.push(L);return L}
+const pD=Q=>Q.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+function sideShift(P,k,off){                             // drop points closer than 1.5 px, then move left by off px
+ const T=[P[0]];for(let i=1;i<P.length-1;i++){const a=T[T.length-1];if(Math.hypot(P[i].x-a.x,P[i].y-a.y)>1.5*k)T.push(P[i])}T.push(P[P.length-1]);
+ if(off<.05)return T.map(p=>[p.x,p.y]);
+ const n=T.length,nx=[],ny=[];for(let i=0;i<n-1;i++){const dx=T[i+1].x-T[i].x,dy=T[i+1].y-T[i].y,l=Math.hypot(dx,dy)||1;nx.push(dy/l);ny.push(-dx/l)}
+ return T.map((p,i)=>{const a=Math.max(0,i-1),b=Math.min(n-2,i);let x=nx[a]+nx[b],y=ny[a]+ny[b];const l=Math.hypot(x,y);
+  if(l<.6){x=nx[b];y=ny[b]}else{const c=2/(l*l)*1;x*=c;y*=c;const m=Math.hypot(x,y);if(m>1.4){x*=1.4/m;y*=1.4/m}}
+  return[p.x+x*off*k,p.y+y*off*k]})}
+function cutFrom(P,s0){if(s0<=P[0].s)return P;const n=P.length;if(s0>=P[n-1].s-1)return null;let i=1;while(P[i].s<=s0)i++;
+ const a=P[i-1],b=P[i],f=(s0-a.s)/((b.s-a.s)||1);return[{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:s0},...P.slice(i)]}
+function legDraw(L){
+ const k=lgK,off=L.surf?L.w/2:Math.max(0,(L.w/2+.9)*Math.min(1,k/9-.25)),P=cutFrom(L.P,L.s0);
+ if(!L.full||L.full!==k){L.full=k;const d=pD(sideShift(L.P,k,off));L.c.setAttribute('d',d);if(L.b)L.b.setAttribute('d',d)}
+ if(!P){L.l.setAttribute('d','');L.a.setAttribute('d','');return}
+ const Q=sideShift(P,k,off);L.l.setAttribute('d',pD(Q));
+ // arrows every 64 px, counted from the end so they stay put while the start moves with the car
+ const step=64*k,[cx,cy,r]=lgC;let acc=0,d='',tot=0;for(let i=1;i<Q.length;i++)tot+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);
+ let nx=tot<step*1.2?tot/2:step/2;
+ for(let i=Q.length-1;i>0;i--){const b=Q[i],a=Q[i-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;const ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l;
+  while(acc+l>=nx&&nx<tot){const f=nx-acc,x=b[0]-ux*f,y=b[1]-uy*f;nx+=step;
+   if(tot>14*k&&Math.abs(x-cx)<r&&Math.abs(y-cy)<r){const h=2.6*k,w=3.1*k;d+=`M${(x-ux*h-uy*w).toFixed(1)} ${(y-uy*h+ux*w).toFixed(1)}L${(x+ux*h).toFixed(1)} ${(y+uy*h).toFixed(1)}L${(x-ux*h+uy*w).toFixed(1)} ${(y-uy*h-ux*w).toFixed(1)}`}}
+  acc+=l}
+ L.a.setAttribute('d',d);
+}
+// redraw when the zoom changed or the view moved out of the part that has arrows
+function legSync(k,vh){
+ if(!LG.length)return;const cx=view.x+view.w/2,cy=view.y+vh/2,r=1.7*Math.max(view.w,vh);
+ if(lgK&&Math.abs(Math.log(k/lgK))<.06&&Math.abs(cx-lgC[0])<r*.35&&Math.abs(cy-lgC[1])<r*.35)return;
+ lgK=k;lgC=[cx,cy,r];LG.forEach(legDraw)}
+// surface leg not worked out yet: a dotted straight line with an arrowhead and its name
+function hop(a,b,kind,txt,at){
+ const p=PX(a[0],a[1]),q=PX(b[0],b[1]),ln={d:pathD([a,b]),fill:'none','vector-effect':'non-scaling-stroke','stroke-linecap':'round'};
+ mk('path',{...ln,stroke:'var(--case)','stroke-width':6,'stroke-opacity':.8},gCase);
+ mk('path',{...ln,stroke:COL[kind],'stroke-width':3.6,'stroke-dasharray':'.5 7.5'},gLine);
+ const ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI,x=p[0]+(q[0]-p[0])*at,y=p[1]+(q[1]-p[1])*at;
+ const g=mk('g',{'data-x':x,'data-y':y,class:'mk','data-l':Math.hypot(q[0]-p[0],q[1]-p[1]).toFixed(0)},gMark),w=[...txt].reduce((n,c)=>n+(c>'\u2e80'?12.5:7),0)+30;
+ mk('rect',{x:-w/2,y:-11,width:w,height:22,rx:11,fill:COL[kind],stroke:'var(--case)','stroke-width':2},g);
+ mk('path',{d:'M-4 -4.5 L4.5 0 L-4 4.5 Z',fill:'#fff',transform:`translate(${-w/2+13} 0) rotate(${ang.toFixed(0)})`},g);
+ mk('text',{x:8,y:4.5,'font-size':12.5,'text-anchor':'middle','font-weight':800,fill:'#fff',style:'stroke-width:0'},g).textContent=txt;
+}
+function legend(){
+ const el=$('legend');el.hidden=!cur;if(!cur)return;
+ const it=(c,k)=>`<span><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M3 6H31" stroke="${COL[c]}" stroke-width="7" stroke-linecap="round"/><path d="M9 3l4 3-4 3M21 3l4 3-4 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(t(k))}</span>`;
+ el.innerHTML=it('go','lgGo')+it('lap',cur.sp?'lgVia':'lgLap')+it('back','lgBack');
 }
 function homeMark(){
  const p=S.place;if(!p)return;
@@ -778,15 +1006,13 @@ function homeMark(){
 function drawRoute(){
  if(!gRoute)return;
  if(NV){drawNav();return}
- gRoute.innerHTML='';gMark.innerHTML='';
+ legReset();gMark.innerHTML='';lbK='';legend();
  if(!cur){homeMark();place();return}
- const {en,ex,loopE,L,wps,H}=cur;
- const line=(eids,w,dash)=>mk('path',{d:eids.map(i=>pathD(E[i].pts)).join(''),fill:'none',stroke:'var(--acc)','stroke-width':w,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round',...(dash?{'stroke-dasharray':dash}:{})},gRoute);
- const sp=(a,b)=>mk('path',{d:pathD([a,b]),fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'2 6','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
- sp(H,en.e.p);sp(ex.x.p,H);
- line(loopE,5);line(en.apE,4,'9 5');line(ex.E,4,'9 5');
- arrows(L,loopE);
- let n=0;for(const w of wps)if(w.k==='loop')marker(w.p,String(++n),'wp');else if(w.k==='pa')marker(w.p,paName(w.n),'pa');
+ const {en,ex,loopE,H}=cur;
+ leg(ptsOf(loopE),'lap',{w:7.5});leg(ptsOf(en.apE),'go',{w:6});leg(ptsOf(ex.E),'back',{w:5.5});
+ hop(H,en.e.p,'go',t('lgGo'),.42);hop(ex.x.p,H,'back',t('lgBack'),.42);
+ if(cur.sp)cur.stops.forEach((st,i)=>{const p=cur.pas.find(a=>a[0]===st.id);marker(p?[p[1],p[2]]:cur.wps[i].p,spotN(st.id),'spot').querySelector('.no').textContent=i+1});
+ else for(const p of cur.pas)marker([p[1],p[2]],paName(p[0]),'pa');
  marker(en.e.p,rampName(en.e.n),'in');marker(ex.x.p,rampName(ex.x.n),'out');homeMark();
  place();
 }
@@ -796,8 +1022,11 @@ function place(){
  svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.w*Hh/W}`);
  const rot=navRot();
  if(gAll){if(rot)gAll.setAttribute('transform',`rotate(${(-rot).toFixed(2)} ${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)})`);else gAll.removeAttribute('transform')}
- // labels stay upright when the map turns
+ // labels stay upright when the map turns; the name of a dotted leg shows only while there is room for it
+ for(const g of gMark?gMark.querySelectorAll('[data-l]'):[])g.style.display=g.dataset.l/k<110?'none':'';
  for(const g of gMark?gMark.children:[]){const r=g.dataset.r;g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})${r?` rotate(${r})`:rot?` rotate(${rot.toFixed(2)})`:''}`)}
+ if(gMark)labelSync(k,rot);
+ legSync(k,view.w*Hh/W);
  if(gCar){if(NV&&NV.car){const cr=rot?0:NV.hd;gCar.setAttribute('transform',`translate(${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)}) scale(${k})${cr?` rotate(${cr.toFixed(1)})`:''}`)}else gCar.removeAttribute('transform')}
  bmSync(W,Hh,rot);
 }
@@ -928,7 +1157,7 @@ $('locBtn').onclick=locate;$('mloc').onclick=locate;
 const NAV_URL='https://shuto-loop.github.io/';
 let GRID=null;
 const navOK=()=>!!navigator.geolocation&&window.isSecureContext&&!geoBlocked();
-function navLink(){return NAV_URL+'#go='+encodeURIComponent(JSON.stringify({place:S.place,loop:S.loop,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,ent:S.ent,ext:S.ext,lang:S.lang}))}
+function navLink(){return NAV_URL+'#go='+encodeURIComponent(JSON.stringify({place:S.place,loop:S.loop,spots:S.spots,dir:S.dir,veh:S.veh,xmode:S.xmode,pa:S.pa,ent:S.ent,ext:S.ext,lang:S.lang}))}
 const rawRoad=nm=>(nm||'').replace(/^首都高速(道路)?/,'');
 const brg=(a,b)=>(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI+360)%360;   // compass bearing; PX y points south
 const adiff=(a,b)=>((a-b)%360+540)%360-180;
@@ -1000,7 +1229,9 @@ function maneuvers(R){
      // where the branch takes you: the road the route then stays on longest, up to the next junction split
      // (a radial's own name often runs on up to where it merges into the ring; merges carry short odd names)
      const len=new Map(),at=new Map();let got=0;
+     let pa=null;
      for(let i=k;i<n;i++){const x=E[R.edges[i]];
+      if(x.pa){if(!got)pa=x.pa;break}                  // the ramps into 大黒PA: the sign says the PA
       if(R.eS[i]-R.eS[k]>3000||(got>=300&&i>k&&OUT[x.f].some(a=>a!==R.edges[i]&&!E[a].link)))break;
       if(x.link||!x.nm)continue;
       const nm=rawRoad(x.nm);len.set(nm,(len.get(nm)||0)+x.len);if(!at.has(nm))at.set(nm,i);got+=x.len}
@@ -1008,9 +1239,9 @@ function maneuvers(R){
      const ti=to===null?-1:at.get(to);
      const dl=ti<0||!/環状線$/.test(to)?null:RING.get(R.edges[ti])||null;   // C2's ring also runs on the 湾岸線
      const exit=j>=n,stay=!exit&&to===road,jn=real.some(a=>altKind(a)==='road');
-     if(exit||!stay||jn){const o={s:R.eS[k],type:exit?'exit':stay?'stay':'fork',road:to,dl:stay?null:dl,side:sideOf(R,k,real),jct:exit?null:jctNear(u)},p=M[M.length-1];
+     if(exit||!stay||jn||pa){const o={s:R.eS[k],pa,type:exit?'exit':stay&&!pa?'stay':'fork',road:to,dl:stay?null:dl,side:sideOf(R,k,real),jct:exit?null:jctNear(u)},p=M[M.length-1];
       // two forks a few metres apart that say the same thing (one junction drawn as two splits) are one
-      if(!(p&&o.s-p.s<600&&p.type===o.type&&p.side===o.side&&p.road===o.road&&p.dl===o.dl))M.push(o)}
+      if(!(p&&o.s-p.s<600&&p.type===o.type&&p.side===o.side&&p.road===o.road&&p.dl===o.dl&&p.pa===o.pa)&&!(p&&pa&&p.pa===pa))M.push(o)}
     }}}
   if(!e.link&&e.nm)road=rawRoad(e.nm);
  }
@@ -1018,6 +1249,10 @@ function maneuvers(R){
 }
 function infoEvents(R,pas,lapStarted){
  const ev=[];
+ if(S.loop==='SP'){
+  for(const p of pas||[]){const k=R.edges.indexOf(p[4]);if(k<0||R.parts[k]!==1)continue;
+   ev.push({s:R.eS[k]+(E[p[4]].pa?0:edgeNear(E[p[4]],p[1],p[2])[1]),pre:1200,k:SPOTS[p[0]].pa?'pa':'spot',n:p[0],p:[p[1],p[2]]})}
+  return ev.sort((a,b)=>a.s-b.s)}
  if(!lapStarted&&R.parts[0]===0&&R.lap)ev.push({s:R.sA,pre:0,k:'lapStart'});
  if(R.lap&&R.sB<R.len-1)ev.push({s:R.sB,pre:0,k:'lapEnd'});
  for(const p of pas||[]){const q=PX(p[1],p[2]);let b=null;
@@ -1030,6 +1265,7 @@ function instr(m){
  const s=t(m.side==='L'?'keepL':m.side==='R'?'keepR':'keepM');
  if(m.type==='exit')return t('exitTxt',{s,x:rampName(m.x||NV&&NV.exitName||'')});
  const j=m.jct?t('atJ',{j:LI===2?m.jct[1]:m.jct[0]}):'';
+ if(m.pa){const r=t('paTo',{s,p:paName(m.pa)});return LI===2?r+j:j+r}
  if(!m.road)return(LI===2?s+j:j+s).trim();
  const r=roadName(m.road)+(m.dl?(LI===2?' ('+t(m.dl==='ccw'?'dirCcw':'dirCw').toLowerCase()+')':' '+t(m.dl==='ccw'?'dirCcw':'dirCw')):'');
  return t(m.type==='stay'?'stayTxt':'forkTxt',{j,s,r});
@@ -1252,6 +1488,9 @@ function navFix(f){
   NV.left=false;NV.s=m.s;NV.tFix=now;NV.v=NV.v?NV.v*0.6+spd*0.4:spd;NV.off=0;NV.offE=null;
   if(NV.s>=R.len-40)navHome();
   return}
+ // inside 大黒PA (its lanes are not in the data): not off the route, wait until the way out is picked up
+ if(NV.phase===1){const k=R.edges.findIndex((e,i)=>E[e].pa&&R.eS[i]+E[e].len>NV.s-900);
+  if(k>=0&&R.eS[k]-NV.s<1500){const h=PX(...SPOTS[E[R.edges[k]].pa].hub);if(Math.hypot(h[0]-x,h[1]-y)<330){NV.inPa=now;NV.s=Math.max(NV.s,R.eS[k]);NV.tFix=now;NV.v=0;NV.off=0;NV.paN=E[R.edges[k]].pa;return}}}
  NV.off++;
  if(NV.off>=3&&!NV.left){
   const h=netMatch(x,y,hd,f.acc);
@@ -1297,7 +1536,7 @@ function reroute(ei,x,y,hd,acc){
  if(!R2)return false;
  const m=routeMatch(R2,x,y,hd,acc,0,1500,null);
  NV.R=R2;NV.s=m?m.s:0;NV.sShow=NV.s;NV.tFix=Date.now();NV.mi=0;NV.off=0;NV.offE=null;NV.left=false;
- NV.info=infoEvents(R2,NV.pas,pre!==0).filter(ev=>!(ev.k==='pa'&&NV.paDone.has(ev.n)));
+ NV.info=infoEvents(R2,NV.pas,pre!==0).filter(ev=>!((ev.k==='pa'||ev.k==='spot')&&NV.paDone.has(ev.n)));
  NV.rerouted=Date.now();say(t('sayReroute'),true);drawNav();return true;
 }
 function navFrame(ts){
@@ -1335,29 +1574,25 @@ function drawCar(){
 }
 function drawNav(){
  if(!NV||!gRoute)return;
- gRoute.innerHTML='';gMark.innerHTML='';NV.carK=null;
- const R=NV.R,ln={fill:'none','stroke-width':7,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'};
- const legs=[NV.A,R,NV.C].filter(Boolean);
- // the whole drive in grey (street legs thinner), what is still ahead in orange on top
- for(const X of legs)mk('path',{...ln,'stroke-width':X===R?7:5,d:X.P.map((a,i)=>(i?'L':'M')+a.x.toFixed(1)+' '+a.y.toFixed(1)).join(''),stroke:'var(--loop)','stroke-opacity':.5},gRoute);
- NV.gRem=mk('path',{...ln,stroke:'var(--acc)'},gRoute);
+ legReset();gMark.innerHTML='';lbK='';NV.carK=null;
+ // every leg in its colour; what has been driven turns grey (navRem moves the start of the coloured part)
+ const R=NV.R,legs=[NV.A,R,NV.C].filter(Boolean),of=(X,ph,kind,o)=>{const L=leg(X,kind,{w:8,base:1,...o});if(L)L.ph=ph;return L};
+ if(NV.C)of(NV.C.P,2,'back',{surf:1});
+ for(const p of [2,1,0]){const i=R.P.findIndex(a=>R.parts[a.k]===p);if(i<0)continue;let j=i;while(j<R.P.length-1&&R.parts[R.P[j].k]===p)j++;of(R.P.slice(i,j+1),1,['go','lap','back'][p])}
+ if(NV.A)of(NV.A.P,0,'go',{surf:1});
  NV.gLine=mk('path',{fill:'none',stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'3 8','vector-effect':'non-scaling-stroke','stroke-linecap':'round'},gRoute);
  NV.remAt=-1e9;
  for(const X of legs)for(const m of X.M){if(m.type==='arr')continue;const q=posAt(X,m.s),g=mk('g',{'data-x':q.x,'data-y':q.y,class:'mk'},gMark);mk('circle',{r:X===R?6:5,fill:'#fff',stroke:X===R?'var(--sign)':'var(--acc)','stroke-width':3},g)}
  $('nvAttr').hidden=!(NV.A||NV.C||bmOn);
- for(const ev of NV.info)if(ev.k==='pa')marker(ev.p,paName(ev.n),'pa');
+ NV.info.filter(ev=>ev.k==='pa').forEach(ev=>marker(ev.p,paName(ev.n),'pa'));
+ NV.info.filter(ev=>ev.k==='spot').forEach(ev=>marker(ev.p,paName(ev.n),'spot').querySelector('.no').textContent='★');
  marker(NV.ent,rampName(NV.entName),'in');marker(NV.exitP,rampName(NV.exitName),'out');marker(NV.home,NV.homeName,'home');
  place();
 }
 function navRem(){
  const L=legR(),on=L&&NV.s!=null&&!NV.left,s=on?NV.sShow:0,key=NV.phase+'|'+(L&&L.len)+'|'+!!NV.C+'|'+!!NV.A;
  if(Math.abs(s-NV.remAt)>15||NV.remK!==key){NV.remAt=s;NV.remK=key;
-  // what is left: the rest of this leg, then the legs after it
-  const seq=NV.phase===0?[[NV.A,s],[NV.R,0],[NV.C,0]]:NV.phase===1?[[NV.R,NV.left?0:s],[NV.C,0]]:[[NV.C,s]];
-  let d='';
-  for(const [X,s0] of seq){if(!X||s0>=X.len-1)continue;const i=segAt(X,s0),p=posAt(X,s0);d+='M'+p.x.toFixed(1)+' '+p.y.toFixed(1);
-   for(let j=i+1;j<X.P.length;j++)d+='L'+X.P[j].x.toFixed(1)+' '+X.P[j].y.toFixed(1)}
-  NV.gRem.setAttribute('d',d)}
+  for(const L of LG){const v=L.ph<NV.phase?Infinity:L.ph>NV.phase||NV.left?0:s;if(v!==L.s0){L.s0=v;if(lgK)legDraw(L)}}}
  // the straight line to the target only while there is no street route to follow
  const tg=NV.left?NV.home:on?null:NV.phase===0?NV.ent:NV.phase===2?NV.home:null;
  NV.gLine.setAttribute('d',tg&&NV.car?`M${NV.car[0].toFixed(1)} ${NV.car[1].toFixed(1)}L${PX(tg[0],tg[1]).map(v=>v.toFixed(1)).join(' ')}`:'');
@@ -1368,7 +1603,8 @@ function setH(id,v){if(NV.shown[id]!==v){NV.shown[id]=v;$(id).innerHTML=v}}
 function navBanner(){
  const R=NV.R,s=NV.sShow,c=NV.car,L=legR(),on=L&&NV.s!=null&&!NV.left,surf=NV.phase!==1;let ico,d='',main='',next='',gm='';
  const gmA=(u,k)=>`<a class="nvgm" href="${esc(u)}" target="_blank" rel="noopener">${esc(t(k))}</a>`;
- if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,'gmHome');
+ // Google only as the way out when there is no street route to follow
+ if(!on&&!NV[(NV.phase?'C':'A')+'busy']){if(NV.phase===0)gm=gmA(gurl(null,NV.ent,[],true),'gmEnt');else if((NV.phase===2||NV.left)&&!NV.arrived)gm=gmA(NV.back,'gmHome')}
  if(NV.arrived){ico=icoSvg('flag');main=t('arrived');gm=''}
  else if(on){
   while(NV.mi<L.M.length&&L.M[NV.mi].s<s-15)NV.mi++;
@@ -1394,7 +1630,7 @@ function navBanner(){
  setT('nvRoad',NV.left?t('leftShuto'):NV.phase===1?curRoad():(on&&street())||t(NV.phase?'ph2':'ph0'));
  const lap=NV.phase===1&&!NV.left&&R.lap,hq=PX(NV.home[0],NV.home[1]),z=R0(R),cl=NV.C?NV.C.len:Math.hypot(hq[0]-z.x,hq[1]-z.y)*DETOUR;
  $('nvBarW').hidden=!lap;let lt='';
- if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t('lapProg',{a:km(dn),b:km(tot)})}
+ if(lap){const tot=R.lapOff+R.sB-R.sA,dn=R.lapOff+Math.max(0,Math.min(s,R.sB)-R.sA);$('nvBar').style.width=(100*dn/tot).toFixed(1)+'%';lt=t(S.loop==='SP'?'tourProg':'lapProg',{a:km(dn),b:km(tot)})}
  let rk,rm;
  if(NV.phase===0){const q=PX(NV.ent[0],NV.ent[1]),a=on?L.len-s:c?Math.hypot(q[0]-c[0],q[1]-c[1])*DETOUR:0;rk=a+R.len+cl;rm=a/SURF+R.len/EXP+cl/SURF}
  else if(NV.phase===1){rk=R.len-s+cl;rm=(R.len-s)/EXP+cl/SURF}
@@ -1405,6 +1641,7 @@ function navBanner(){
  else if(NV.err){bd=t(NV.err);warn=true}
  else if(!g0())bd=t('waitGps');
  else if(NV.rerouted&&Date.now()-NV.rerouted<5000)bd=t('rerouted');
+ else if(NV.inPa&&Date.now()-NV.inPa<4000)bd=t('inPa',{p:paName(NV.paN)});
  else if(NV.dr)bd=t('tunnel');
  else if(NV.off>=3&&!NV.left&&legR()){bd=t('offRoute');warn=true}
  else if(NV.weak)bd=t('weak');
@@ -1426,6 +1663,7 @@ function navSpeak(){
  if(NV.phase!==1)return;
  for(const ev of NV.info){if(ev.done||s<ev.s-ev.pre)continue;ev.done=true;if(s>ev.s+300)continue;
   if(ev.k==='pa'){NV.paDone.add(ev.n);say(t('sayPa',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
+  else if(ev.k==='spot'){NV.paDone.add(ev.n);say(t('saySpot',{d:spokenD(ev.s-s),p:paName(ev.n)}))}
   else say(t(ev.k==='lapStart'?'sayLap':'sayLapDone',{l:loopName(S.loop)}))}
 }
 function navLabels(){
@@ -1548,8 +1786,21 @@ function cardsHtml(keys){
  return keys.map(k=>{const L=LOOPS&&(LOOPS[k+'_ccw']||LOOPS[k+'_cw']);const len=L?Math.round(L.len/1000):'';
   return`<button class="card" data-v="${k}" aria-pressed="${S.loop===k}"><svg viewBox="0 0 120 50" aria-hidden="true">${L?`<path d="${miniPath(k)}"/>`:''}</svg><b>${esc(loopName(k))}</b><small>${esc(RT[k].s[LI]+(len?t('lenAbout',{k:len}):''))}</small></button>`}).join('');
 }
+const groupOf=l=>l==='SP'?'sp':COURSE(l)?'course':'ring',LASTL={ring:'C1',course:'RB',sp:'SP'};
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(groupOf(S.loop)===b.dataset.g)return;LASTL[groupOf(S.loop)]=S.loop;S.loop=LASTL[b.dataset.g];S.ent=null;S.ext=null;syncCtl();save();render();fit()});
+$('spClear').onclick=()=>{S.spots=[];S.ent=null;S.ext=null;save();render();fit()};
+function buildSpots(){
+ $('spots').innerHTML=Object.keys(SPOTS).map(id=>`<button class="spot" role="checkbox" data-id="${id}" aria-checked="false"><i aria-hidden="true"></i><b>${esc(spotN(id))}</b><small>${esc(SPOTS[id].s[LI])}</small></button>`).join('');
+ $('spots').querySelectorAll('.spot').forEach(b=>b.onclick=()=>{const id=b.dataset.id,i=S.spots.indexOf(id);if(i<0)S.spots.push(id);else S.spots.splice(i,1);S.ent=null;S.ext=null;save();render();fit()});
+}
+// ticks show the place's number in the order worked out
+function syncSpots(){
+ const no=new Map(cur&&cur.sp?cur.stops.map((st,i)=>[st.id,i+1]):[]);
+ $('spots').querySelectorAll('.spot').forEach(b=>{const on=S.spots.includes(b.dataset.id);b.setAttribute('aria-checked',on);b.querySelector('i').textContent=on?no.get(b.dataset.id)||'✓':''});
+ $('spInfo').textContent=cur&&cur.sp?t('spKm',{k:km(cur.en.ap+cur.L.len+cur.ex.after)}):'';$('spClear').hidden=!S.spots.length;
+}
 function buildCards(){
- $('ringCards').innerHTML=cardsHtml(['C1','C2']);$('courseCards').innerHTML=cardsHtml(['RB','WY','YB']);
+ $('ringCards').innerHTML=cardsHtml(['C1','C2']);$('courseCards').innerHTML=cardsHtml(['RB','WY','YB']);buildSpots();
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{S.loop=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
 }
 $('dirs').querySelectorAll('.dir').forEach(b=>b.onclick=()=>{S.dir=b.dataset.v;S.ent=null;S.ext=null;syncCtl();save();render();fit()});
@@ -1557,7 +1808,9 @@ $('veh').onchange=e=>{S.veh=e.target.value;save();render()};
 $('xmode').onchange=e=>{S.xmode=e.target.value;S.ext=null;save();render()};
 $('usePa').onchange=e=>{S.pa=e.target.checked;save();render()};
 function syncCtl(){
- if(!RT[S.loop])S.loop='C1';
+ if(!RT[S.loop])S.loop='C1';S.spots=Array.isArray(S.spots)?S.spots.filter(i=>SPOTS[i]):[];
+ const gr=groupOf(S.loop);$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===gr));
+ $('ringCards').hidden=gr!=='ring';$('courseCards').hidden=gr!=='course';$('spBox').hidden=gr!=='sp';$('dirs').hidden=$('hDirH').hidden=gr==='sp';
  document.querySelectorAll('.card').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.loop));
  $('dirs').querySelectorAll('.dir').forEach(b=>{const v=b.dataset.v;b.setAttribute('aria-pressed',v===S.dir);
   b.querySelector('span').textContent=dirName(S.loop,v);b.querySelector('small').textContent=dirHint(S.loop,v)});
