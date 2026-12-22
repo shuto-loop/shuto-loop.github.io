@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('shutoTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1ec,#0b100e);--panel:light-dark(#fff,#121916);--ink:light-dark(#0f1d16,#e9efea);--mute:light-dark(#55645b,#9aa79f);
@@ -32,9 +33,14 @@ header .in{max-width:1480px;margin:0 auto;display:flex;flex-wrap:wrap;align-item
 .shields b{font:800 20px/1 Archivo,sans-serif;font-stretch:112%;background:#fff;color:var(--sign);border-radius:6px;padding:4px 6px 3px}
 h1{margin:0;font-size:clamp(22px,3.2vw,32px);line-height:1.05;font-weight:900;letter-spacing:.01em}
 header p{margin:0;flex:1 1 320px;font-size:14px;line-height:1.45;opacity:.93;max-width:70ch}
-.lang{display:flex;border:2px solid #fff;border-radius:99px;overflow:hidden;flex:none;margin-left:auto}
+.lang{display:flex;border:2px solid #fff;border-radius:99px;overflow:hidden;flex:none}
+.hr{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+.thm{width:40px;height:40px;flex:none;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:none;color:#fff;cursor:pointer;padding:0}
+.thm:hover{background:#ffffff2e}
+.thm svg,.nvthm svg{width:22px;height:22px}
 .lang button{border:0;background:none;color:#fff;min-height:36px;padding:0 13px;cursor:pointer;font-size:14px;font-weight:700}
 .lang button[aria-pressed=true]{background:#fff;color:var(--sign)}
+.lang i{font-style:normal}
 /* layout */
 .app{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr)}
 .ctl{padding:18px max(16px,1.6vw) 48px;background:var(--panel);border-right:1px solid var(--line)}
@@ -196,6 +202,8 @@ body.navon .bmattr{display:none}
  .shields b{font-size:14px;padding:3px 5px 2px}
  h1{font-size:19px;white-space:nowrap}
  .lang button{min-height:34px;padding:0 9px;font-size:13px}
+ .hr{gap:6px}
+ .thm{width:38px;height:38px}
  .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px;scrollbar-width:none}
  .chips::-webkit-scrollbar{display:none}
  .chip{flex:none;min-height:38px}
@@ -206,7 +214,7 @@ body.navon .bmattr{display:none}
  .dock a,.dock button{white-space:nowrap;flex:none}
  .dock a{margin-left:auto;background:var(--acc);color:#fff;text-decoration:none;font-weight:900;border-radius:11px;min-height:48px;padding:0 18px;display:flex;align-items:center}
 }
-@media(max-width:480px){.shields{display:none}.maptip{display:none}}
+@media(max-width:480px){.shields{display:none}.maptip{display:none}.lang i{display:none}.sign{overflow:hidden}h1{font-size:clamp(13px,4.3vw,19px);overflow:hidden;text-overflow:ellipsis}.lang button{min-width:36px}}
 @media(max-width:420px){.board .in{grid-template-columns:minmax(0,1fr);text-align:left}.board i{display:none}.loc{padding:0 11px;gap:5px;font-size:14px}}
 /* in-page navigation */
 .go.two{background:var(--sign)}
@@ -248,6 +256,7 @@ body.navon #map{cursor:default}
 .nvbadge{margin-top:8px;border:0;border-radius:99px;background:#000000c7;color:#fff;padding:7px 14px;font-size:14px;font-weight:700;max-width:620px;text-align:left}
 .nvbadge.warn{background:var(--acc)}
 .nvbadge[hidden]{display:none}
+.nvthm{position:absolute;right:10px;bottom:calc(192px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 4px 14px #0003;cursor:pointer}
 .nvc{margin-top:auto;margin-left:auto;margin-bottom:10px;min-height:46px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:800;box-shadow:0 4px 14px #0003;cursor:pointer}
 .nvc[hidden]{display:none}
 .nvattr{margin:0 0 4px 4px;font-size:11px;line-height:1.3;color:var(--mute);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:6px;padding:2px 6px}
@@ -274,7 +283,7 @@ body.navon #map{cursor:default}
 <header><div class="in">
  <div class="sign"><div class="shields"><b>C1</b><b>C2</b><b>B</b></div><h1 data-t="h1">首都高一圈</h1></div>
  <p data-t="lede">选地点和路线：从最近的入口上，跑完整一圈，在下一个出口下，再开回原地。ETC 按入口到出口的最短距离收费，所以通常只要最低价。</p>
- <div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true">中文</button><button data-l="ja" aria-pressed="false">日本語</button><button data-l="en" aria-pressed="false">EN</button></div>
+ <div class="hr"><button class="thm" id="thm"></button><div class="lang" id="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true" aria-label="中文">中<i>文</i></button><button data-l="ja" aria-pressed="false" aria-label="日本語">日<i>本語</i></button><button data-l="en" aria-pressed="false">EN</button></div></div>
 </div></header>
 <main class="app">
  <section class="ctl" id="ctl" aria-label="规划设置">
@@ -333,6 +342,7 @@ body.navon #map{cursor:default}
  <div class="nval" id="nvAl" role="status" hidden></div>
  <button class="nvbadge" id="nvBadge" hidden></button>
  <div class="nvspd" aria-hidden="true"><div class="lim" id="nvLim" hidden></div><div class="now" id="nvNow" hidden></div></div>
+ <button class="nvthm" id="nvThm"></button>
  <button class="nvc" id="nvCenter" hidden></button>
  <div class="nvattr" id="nvAttr" hidden></div>
  <div class="nvbot">
@@ -473,6 +483,7 @@ const T={
  i5:['开车时别操作手机，出发前设好导航。','運転中はスマホを操作せず、出発前にナビを設定してください。','Don’t handle your phone while driving; set up navigation before you leave.'],
  paOpt:['途中进 {p} 停一下（PA 在收费区内，进出不算下高速）','途中で{p}に寄る（PAは料金所の内側なので、出入りしても降りたことにはなりません）','Stop at {p} on the way (PAs are inside the toll area, so it doesn’t count as leaving)'],
  lang:['语言','言語','Language'],
+ toNight:['切换到黑夜模式','夜モードに切り替え','Switch to night mode'],toDay:['切换到白天模式','昼モードに切り替え','Switch to day mode'],
  // in-page navigation
  navGo:['▶ 开始导航（就在这个网页里，不用谷歌）','▶ ナビ開始（このページで・Google不要）','▶ Start navigation (right here, no Google)'],
  navOpen:['▶ 打开网页版导航（在 Claude 外）','▶ ナビ版を開く（Claudeの外）','▶ Open the navigation page (outside Claude)'],
@@ -1083,7 +1094,25 @@ function place(){
    script and the tiles can be fetched (not inside Claude); without it the plain map stays as it was. */
 let bmMap=null,bmOn=false,bmSz='';
 const bmDark=()=>{const th=document.documentElement.dataset.theme;return th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-const bmStyleUrl=()=>'https://tiles.openfreemap.org/styles/'+(bmDark()?'dark':'liberty');
+// day / night button: follows the phone until tapped; tapping back to what the phone uses follows it again
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+function themeIcons(){
+ const d=bmDark(),lb=t(d?'toDay':'toNight'),ic=d?'<circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M19.1 4.9l-1.9 1.9M6.8 17.2l-1.9 1.9"/>':'<path d="M20 14.2A8.4 8.4 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z" fill="currentColor"/>';
+ for(const id of ['thm','nvThm']){const b=$(id);b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;b.setAttribute('aria-label',lb);b.title=lb}}
+function themeApply(){themeIcons();if(bmOn)bmLook(bmMap)}
+function themeToggle(){
+ const to=bmDark()?'light':'dark',own=(to==='dark')!==sysDark.matches,el=document.documentElement;
+ if(own)el.dataset.theme=to;else delete el.dataset.theme;
+ try{own?localStorage.setItem('shutoTheme',to):localStorage.removeItem('shutoTheme')}catch(e){}
+ themeApply()}
+$('thm').onclick=$('nvThm').onclick=themeToggle;sysDark.addEventListener('change',themeApply);
+const BMSTYLE='https://tiles.openfreemap.org/styles/liberty';
+// night colours by layer name, first match wins: [name, colour of the fill or line or text, second colour (outline, text halo)]
+const NIGHT=[[/^background$/,'#0f1513'],[/^water|^waterway_(tunnel|river|other)$/,'#17384f'],[/^landuse_residential$/,'#121a17'],[/^park_outline$/,'#1c3526'],
+ [/^park$|^landcover_(wood|grass)$/,'#15291e','#1c3526'],[/^landuse_hospital$/,'#2b1d24'],[/^landuse_|^landcover_/,'#16241c'],[/^aeroway/,'#1e2825'],
+ [/casing/,'#080c0a'],[/rail/,'#4c5953'],[/path|pedestrian/,'#2c3833'],[/motorway/,'#8d6c2d'],[/trunk_primary/,'#6d6a4c'],[/secondary_tertiary|_link/,'#535f55'],
+ [/minor|street|service/,'#3a4842'],[/^building/,'#1b2421','#2b3733'],[/^boundary/,'#56635d']];
+const NIGHT_T=[[/^water/,'#86b9de'],[/^poi_transit$/,'#93c4ef'],[/^poi/,'#9caaa3'],[/^highway-name/,'#ccd6d0'],[/^label|^airport/,'#e3eae6']];
 // names as on the signs (Japanese) for zh and ja; English names where the map has them
 const bmName=()=>LI===2?['coalesce',['get','name:en'],['get','name_en'],['get','name:latin'],['get','name']]:['coalesce',['get','name:ja'],['get','name']];
 function bmInit(){
@@ -1091,26 +1120,32 @@ function bmInit(){
  const css=document.createElement('link');css.rel='stylesheet';css.href='maplibre-gl.css';document.head.appendChild(css);
  const sc=document.createElement('script');sc.src='maplibre-gl.js';sc.async=true;
  sc.onload=()=>{try{
-  const m=new maplibregl.Map({container:'bm',style:bmStyleUrl(),interactive:false,attributionControl:false,fadeDuration:0,
+  const m=new maplibregl.Map({container:'bm',style:BMSTYLE,interactive:false,attributionControl:false,fadeDuration:0,
    center:[139.75,35.68],zoom:11,renderWorldCopies:false,maxPitch:0});
   bmMap=m;bmSz='';
   m.on('style.load',()=>bmLook(m));
   m.on('styleimagemissing',e=>{try{if(!m.hasImage(e.id))m.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})}catch(x){}});
   m.once('load',()=>{bmOn=true;document.body.classList.add('bmon');bmAttr();place()});
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>m.setStyle(bmStyleUrl()));
   place();
  }catch(e){bmMap=null}};
  document.head.appendChild(sc);
 }
-// labels in the page's language; expressways yellow (as Google draws them) so the orange route stands out on them
+// labels in the page's language, day or night colours; by day expressways are yellow (as Google draws them) so the
+// orange route stands out on them. bmDay keeps the style's own colours, to go back to
+const bmDay={};
 function bmLook(m){
+ const dark=bmDark(),P=(id,k,v)=>{const d=bmDay[id]??={};if(!(k in d))d[k]=m.getPaintProperty(id,k)??null;m.setPaintProperty(id,k,dark?v:d[k])};
  for(const ly of m.getStyle().layers){
-  const tf=ly.layout&&ly.layout['text-field'];
-  if(tf&&JSON.stringify(tf).includes('"name'))m.setLayoutProperty(ly.id,'text-field',bmName());
-  if(!bmDark()&&ly.type==='line'&&/motorway/.test(ly.id))m.setPaintProperty(ly.id,'line-color',/casing/.test(ly.id)?'#e3ad46':'#fde293');
+  const id=ly.id,ty=ly.type,tf=ly.layout&&ly.layout['text-field'];
+  if(tf&&JSON.stringify(tf).includes('"name'))m.setLayoutProperty(id,'text-field',bmName());
   // flat buildings at every zoom: seen from straight above, extruded blocks only lean outwards and darken the map
-  if(ly.type==='fill-extrusion')m.setLayoutProperty(ly.id,'visibility','none');
-  if(ly.id==='building'&&ly.type==='fill')m.setLayerZoomRange(ly.id,ly.minzoom||13,24);
+  if(ty==='fill-extrusion'){m.setLayoutProperty(id,'visibility','none');continue}
+  if(id==='building'&&ty==='fill')m.setLayerZoomRange(id,ly.minzoom||13,24);
+  if(ty==='raster')P(id,'raster-opacity',0);
+  else if(ty==='symbol'){if(/shield/.test(id))continue;const c=NIGHT_T.find(x=>x[0].test(id));if(c){P(id,'text-color',c[1]);P(id,'text-halo-color','#0b100e');P(id,'text-halo-width',1.4)}}
+  else if(ly.paint&&ly.paint[ty+'-pattern'])P(id,ty+'-opacity',.05);
+  else{const c=NIGHT.find(x=>x[0].test(id));if(c){P(id,ty+'-color',c[1]);if(ty==='fill')P(id,'fill-outline-color',c[2]||c[1])}}
+  if(!dark&&ty==='line'&&/motorway/.test(id))m.setPaintProperty(id,'line-color',/casing/.test(id)?'#e3ad46':'#fde293');
  }
 }
 function bmAttr(){
@@ -1951,7 +1986,7 @@ function setLang(l){
  document.documentElement.lang=HTML_LANG[S.lang];document.title=t('title');
  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
  $('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lang));
- $('lang').setAttribute('aria-label',t('lang'));
+ $('lang').setAttribute('aria-label',t('lang'));themeIcons();
  $('q').placeholder=t('q');$('q').setAttribute('aria-label',t('qAria'));
  $('ctl').setAttribute('aria-label',t('ctl'));svg.setAttribute('aria-label',t('mapAria'));svg.parentElement.setAttribute('aria-label',t('mapSec'));
  $('zin').setAttribute('aria-label',t('zin'));$('zout').setAttribute('aria-label',t('zout'));$('zfit').setAttribute('aria-label',t('zfit'));$('mloc').setAttribute('aria-label',t('locate'));
